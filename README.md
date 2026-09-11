@@ -42,7 +42,7 @@ LAYER 3 — THREE PILLARS (center, side by side):
 
   PILLAR 1 — "Data Ingestor":
     Box 1: "DocumentProcessor" — icons/labels: PyMuPDF (fitz) text extraction, PaddleOCR (Hindi + English bilingual), image preprocessing (contrast, sharpen, autocontrast), smart OCR detection (garbled text, image ratio, word density), Indian doc-type detection (GSTR, CIBIL, Annual Report, ITR, Bank Statement, MCA Filing), table extraction.
-    Box 2: "FinancialExtractionService" — icons/labels: OpenAI GPT-4o-mini via LangChain, document-type-aware prompts, 30+ Pydantic financial fields, Indian amount normalization (lakh/crore), ratio computation (DSCR, current ratio, debt-to-equity), extraction reasoning audit trail.
+    Box 2: "FinancialExtractionService" — icons/labels: Groq Llama 3.1 8B Instant via LangChain, document-type-aware prompts, 30+ Pydantic financial fields, Indian amount normalization (lakh/crore), ratio computation (DSCR, current ratio, debt-to-equity), extraction reasoning audit trail.
     Box 3: "FinancialValidationService" — icons/labels: cross-source revenue/profit discrepancy check (15% threshold), balance sheet sanity (Assets ≥ Liabilities + Equity), ratio anomaly detection, GST reconciliation (GSTR-2A vs 3B ITC mismatch), CIBIL flag check (score < 650, DPD > 0, wilful defaulter), RBI SMA/NPA classification (SMA-0/1/2), auditor qualification flags, RBI prudential norms check. Output: RiskFlag objects with severity levels (low/medium/high/critical).
 
   PILLAR 2 — "Research Agent":
@@ -55,7 +55,7 @@ LAYER 3 — THREE PILLARS (center, side by side):
     Box 2: "CAMReportService" — icons/labels: python-docx .docx generation, sections: executive summary, company profile, financial analysis, research findings, promoter analysis, risk assessment, SHAP explanation, loan recommendation, terms & conditions.
 
 LAYER 4 — EXTERNAL SERVICES (bottom / right):
-  - "OpenAI GPT-4o-mini" cloud icon with LangChain connector.
+  - "Groq Llama 3.1 8B Instant" cloud icon with LangChain connector.
   - "SerpAPI" cloud icon (Indian web search).
   - "PaddleOCR Engine" icon (Hindi + English).
   - "PostgreSQL" database cylinder.
@@ -80,7 +80,7 @@ ADDITIONAL DETAILS:
 | Frontend | React.js, Tailwind CSS, Recharts |
 | Backend | FastAPI (Python) |
 | Document Processing | PyMuPDF, PaddleOCR |
-| LLM | OpenAI GPT via LangChain |
+| LLM | Groq (Llama 3.1 8B Instant) via LangChain |
 | Web Intelligence | SerpAPI, BeautifulSoup |
 | ML | Scikit-learn, SHAP |
 | Database | PostgreSQL |
@@ -101,7 +101,7 @@ Create `backend/.env`:
 
 ```env
 DATABASE_URL=postgresql://postgres:postgres@localhost:5432/intelli_credit
-OPENAI_API_KEY=your-openai-api-key
+GROQ_API_KEY=your-groq-api-key
 SERPAPI_API_KEY=your-serpapi-key
 ```
 
@@ -109,7 +109,7 @@ SERPAPI_API_KEY=your-serpapi-key
 
 ```bash
 # Set API keys
-export OPENAI_API_KEY=your-key
+export GROQ_API_KEY=your-key
 export SERPAPI_API_KEY=your-key
 
 # Start all services

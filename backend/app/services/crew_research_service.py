@@ -8,7 +8,7 @@ import logging
 import json
 from typing import List, Dict, Any
 
-from langchain_openai import ChatOpenAI
+from langchain_groq import ChatGroq
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import StrOutputParser
 from sqlalchemy.orm import Session
@@ -134,10 +134,10 @@ class CrewAIResearchService:
 
     def _get_llm(self):
         if self._llm is None:
-            self._llm = ChatOpenAI(
-                model="gpt-4o-mini",
+            self._llm = ChatGroq(
+                model="llama-3.1-8b-instant",
                 temperature=0.1,
-                api_key=settings.openai_api_key,
+                api_key=settings.groq_api_key,
             )
         return self._llm
 

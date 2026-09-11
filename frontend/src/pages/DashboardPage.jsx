@@ -164,52 +164,56 @@ export default function DashboardPage() {
     { key: 'report', label: 'CAM Report', icon: FileDown },
   ];
 
+  const decisionStyle = {
+    approve: { badge: 'badge-success', icon: CheckCircle },
+    approve_with_conditions: { badge: 'badge-warning', icon: AlertTriangle },
+    reject: { badge: 'badge-danger', icon: XCircle },
+  }[riskScore?.decision] || { badge: 'badge-neutral', icon: Shield };
+  const DecisionIcon = decisionStyle.icon;
+
   return (
-    <div>
+    <div className="max-w-[90rem] mx-auto px-4 sm:px-6 lg:px-8">
       {/* Company Header */}
-      <div className="bg-white rounded-xl shadow-sm border border-navy-100 p-6 mb-6 max-w-[90rem] mx-auto mt-8 px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between">
+      <div className="card p-6 mb-5 mt-8">
+        <div className="flex items-center justify-between flex-wrap gap-4">
           <div>
-            <h1 className="text-3xl font-bold text-navy-900">{company.name}</h1>
-            <p className="text-navy-500 mt-1 text-base">
-              {company.industry || 'Industry N/A'} •
-              {company.loan_type ? ` ${company.loan_type} •` : ''}
-              {' '}Loan: {company.loan_amount_requested
+            <h1 className="text-2xl font-bold text-navy-900 tracking-tight">{company.name}</h1>
+            <p className="text-navy-500 mt-1 text-sm">
+              {company.industry || 'Industry N/A'}
+              {company.loan_type ? ` · ${company.loan_type}` : ''}
+              {' · '}Loan: {company.loan_amount_requested
                 ? `₹${Number(company.loan_amount_requested).toLocaleString()}`
                 : 'TBD'}
-              {company.loan_tenure_months ? ` • ${company.loan_tenure_months}mo` : ''}
+              {company.loan_tenure_months ? ` · ${company.loan_tenure_months}mo` : ''}
             </p>
           </div>
           {riskScore && (
-            <div className={`text-center px-6 py-3 rounded-lg ${
-              riskScore.decision === 'approve' ? 'bg-green-100 text-green-800' :
-              riskScore.decision === 'approve_with_conditions' ? 'bg-amber-100 text-amber-800' :
-              'bg-red-100 text-red-800'
-            }`}>
-              <p className="text-sm font-medium uppercase">Decision</p>
-              <p className="text-xl font-bold">
+            <div className="text-right">
+              <p className="text-[11px] font-bold text-navy-400 uppercase tracking-wider mb-1.5">Credit Decision</p>
+              <span className={`badge ${decisionStyle.badge} !text-sm !py-1.5 !px-3`}>
+                <DecisionIcon className="h-3.5 w-3.5" />
                 {riskScore.decision?.replace(/_/g, ' ').toUpperCase() || 'Pending'}
-              </p>
+              </span>
             </div>
           )}
         </div>
       </div>
 
       {/* Tabs */}
-      <div className="flex space-x-1 bg-white rounded-xl shadow-sm border border-navy-100 p-1 mb-6 overflow-x-auto max-w-[90rem] mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="flex space-x-1 card p-1 mb-5 overflow-x-auto">
         {tabs.map((tab) => {
           const Icon = tab.icon;
           return (
             <button
               key={tab.key}
               onClick={() => setActiveTab(tab.key)}
-              className={`flex items-center space-x-1.5 px-5 py-3 rounded-lg text-base font-medium transition whitespace-nowrap ${
+              className={`flex items-center space-x-1.5 px-4 py-2.5 rounded-lg text-[13px] font-semibold transition-all duration-150 whitespace-nowrap ${
                 activeTab === tab.key
-                  ? 'bg-blue-600 text-white'
-                  : 'text-navy-600 hover:bg-blue-50'
+                  ? 'bg-navy-900 text-white shadow-xs'
+                  : 'text-navy-500 hover:bg-navy-50 hover:text-navy-800'
               }`}
             >
-              <Icon className="h-5 w-5" />
+              <Icon className="h-4 w-4" />
               <span>{tab.label}</span>
             </button>
           );
@@ -217,7 +221,7 @@ export default function DashboardPage() {
       </div>
 
       {/* Tab Content */}
-      <div className="max-w-[90rem] mx-auto px-4 sm:px-6 lg:px-8 pb-12">
+      <div className="pb-12">
       {activeTab === 'overview' && <OverviewTab summary={summary} riskScore={riskScore} financials={financials} company={company} />}
       {activeTab === 'agents' && (
         <AgentsTab agentResults={agentResults} agentLogs={agentLogs} onRunAll={handleRunAllAgents}
@@ -286,22 +290,22 @@ function AgentsTab({ agentResults, agentLogs, onRunAll, onRunSingle, loadingAll,
     return map[agentKey];
   };
   const colorMap = { blue: 'border-blue-500 bg-blue-50', emerald: 'border-emerald-500 bg-emerald-50',
-    purple: 'border-purple-500 bg-purple-50', amber: 'border-amber-500 bg-amber-50',
-    orange: 'border-orange-500 bg-orange-50', red: 'border-red-500 bg-red-50' };
+    purple: 'border-purple-500 bg-purple-50', amber: 'border-warning-500 bg-warning-50',
+    orange: 'border-orange-500 bg-orange-50', red: 'border-danger-500 bg-danger-50' };
   const iconColorMap = { blue: 'text-blue-600', emerald: 'text-emerald-600', purple: 'text-purple-600',
-    amber: 'text-amber-600', orange: 'text-orange-600', red: 'text-red-600' };
+    amber: 'text-warning-600', orange: 'text-orange-600', red: 'text-danger-600' };
 
   return (
     <div className="space-y-6">
-      <div className="bg-gradient-to-r from-navy-900 via-navy-800 to-navy-900 rounded-xl p-6 text-white">
-        <div className="flex items-center justify-between">
+      <div className="bg-navy-950 rounded-xl p-6 text-white border border-white/10">
+        <div className="flex items-center justify-between flex-wrap gap-4">
           <div>
-            <h3 className="text-xl font-bold flex items-center"><Bot className="h-6 w-6 mr-2" /> LangGraph Agent Pipeline</h3>
-            <p className="text-navy-200 mt-1 text-sm">6 specialized AI agents powered by OpenAI + LangChain verify and analyze every aspect of the credit application</p>
+            <h3 className="text-lg font-bold flex items-center tracking-tight"><Bot className="h-5 w-5 mr-2 text-accent-400" /> LangGraph Agent Pipeline</h3>
+            <p className="text-navy-400 mt-1 text-sm">6 specialized AI agents powered by Groq (Llama 3.1) + LangChain verify and analyze every aspect of the credit application</p>
           </div>
           <button onClick={onRunAll} disabled={loadingAll}
-            className="flex items-center space-x-2 px-6 py-3 bg-white text-navy-900 rounded-lg hover:bg-navy-50 disabled:opacity-50 transition font-semibold">
-            {loadingAll ? <Loader2 className="h-5 w-5 animate-spin" /> : <Zap className="h-5 w-5" />}
+            className="flex items-center space-x-2 px-5 py-2.5 bg-white text-navy-900 rounded-lg hover:bg-navy-100 disabled:opacity-50 transition text-sm font-semibold">
+            {loadingAll ? <Loader2 className="h-4 w-4 animate-spin" /> : <Zap className="h-4 w-4" />}
             <span>{loadingAll ? 'Running Pipeline...' : 'Run All Agents'}</span>
           </button>
         </div>
@@ -314,12 +318,12 @@ function AgentsTab({ agentResults, agentLogs, onRunAll, onRunSingle, loadingAll,
               return (
                 <React.Fragment key={agent.key}>
                   <div className={`flex items-center space-x-1 px-2 py-1 rounded text-xs font-medium ${
-                    done ? 'bg-green-500/20 text-green-200' : errored ? 'bg-red-500/20 text-red-200' : 'bg-white/10 text-white/50'
+                    done ? 'bg-success-500/20 text-success-200' : errored ? 'bg-danger-500/20 text-danger-200' : 'bg-white/10 text-white/50'
                   }`}>
                     {done ? <CheckCircle className="h-3 w-3" /> : errored ? <XCircle className="h-3 w-3" /> : <Activity className="h-3 w-3" />}
                     <span>{agent.name.split(' ')[0]}</span>
                   </div>
-                  {idx < AGENT_DEFINITIONS.length - 1 && <div className={`w-4 h-0.5 ${done ? 'bg-green-400' : 'bg-white/20'}`} />}
+                  {idx < AGENT_DEFINITIONS.length - 1 && <div className={`w-4 h-0.5 ${done ? 'bg-success-400' : 'bg-white/20'}`} />}
                 </React.Fragment>
               );
             })}
@@ -334,26 +338,26 @@ function AgentsTab({ agentResults, agentLogs, onRunAll, onRunSingle, loadingAll,
           const lastLog = logs.length > 0 ? logs[logs.length - 1] : null;
           const isRunning = loadingSingle[`agent_${agent.key}`];
           return (
-            <div key={agent.key} className={`rounded-xl border-l-4 p-5 bg-white shadow-sm ${colorMap[agent.color]} transition hover:shadow-md`}>
+            <div key={agent.key} className={`rounded-xl border-l-4 p-5 bg-white shadow-card ${colorMap[agent.color]} transition-all duration-150 hover:shadow-card-lg`}>
               <div className="flex items-start justify-between mb-3">
                 <div className="flex items-center space-x-2">
                   <Icon className={`h-5 w-5 ${iconColorMap[agent.color]}`} />
-                  <h4 className="font-semibold text-gray-900">{agent.name}</h4>
+                  <h4 className="font-semibold text-navy-900">{agent.name}</h4>
                 </div>
                 {lastLog && (
-                  <span className={`px-2 py-0.5 text-xs font-medium rounded-full ${
-                    lastLog.status === 'complete' ? 'bg-green-100 text-green-700' : lastLog.status === 'error' ? 'bg-red-100 text-red-700' : 'bg-gray-100 text-gray-700'
+                  <span className={`badge ${
+                    lastLog.status === 'complete' ? 'badge-success' : lastLog.status === 'error' ? 'badge-danger' : 'badge-neutral'
                   }`}>{lastLog.status === 'complete' ? 'Done' : lastLog.status === 'error' ? 'Error' : 'Pending'}</span>
                 )}
               </div>
-              <p className="text-xs text-gray-500 mb-3">{agent.description}</p>
-              {lastLog && <div className="bg-gray-50 rounded-lg p-2 mb-3 text-xs text-gray-600">{lastLog.message}</div>}
+              <p className="text-xs text-navy-500 mb-3">{agent.description}</p>
+              {lastLog && <div className="bg-navy-50 rounded-lg p-2 mb-3 text-xs text-navy-600">{lastLog.message}</div>}
               {summary && summary.overall_assessment && (
-                <div className="bg-white border rounded-lg p-2 mb-3 text-xs text-gray-700 max-h-24 overflow-y-auto">{summary.overall_assessment}</div>
+                <div className="bg-white border rounded-lg p-2 mb-3 text-xs text-navy-700 max-h-24 overflow-y-auto">{summary.overall_assessment}</div>
               )}
               <button onClick={() => onRunSingle(agent.key)} disabled={isRunning || loadingAll}
                 className={`w-full flex items-center justify-center space-x-1.5 px-3 py-2 rounded-lg text-sm font-medium transition ${
-                  isRunning || loadingAll ? 'bg-gray-100 text-gray-400' : 'bg-blue-600 text-white hover:bg-blue-700'
+                  isRunning || loadingAll ? 'bg-navy-100 text-navy-400' : 'bg-blue-600 text-white hover:bg-blue-700'
                 }`}>
                 {isRunning ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <PlayCircle className="h-3.5 w-3.5" />}
                 <span>{isRunning ? 'Running...' : 'Run Agent'}</span>
@@ -363,20 +367,20 @@ function AgentsTab({ agentResults, agentLogs, onRunAll, onRunSingle, loadingAll,
         })}
       </div>
       {agentLogs.length > 0 && (
-        <div className="bg-white rounded-xl shadow-sm border p-6">
+        <div className="card p-6">
           <h4 className="font-semibold mb-4 flex items-center"><Activity className="h-5 w-5 mr-2 text-blue-600" /> Agent Execution Log</h4>
           <div className="space-y-3">
             {agentLogs.map((log, idx) => (
               <div key={idx} className="flex items-start space-x-3">
                 <div className={`mt-1 h-2.5 w-2.5 rounded-full flex-shrink-0 ${
-                  log.status === 'complete' ? 'bg-green-500' : log.status === 'error' ? 'bg-red-500' : 'bg-amber-500'
+                  log.status === 'complete' ? 'bg-success-500' : log.status === 'error' ? 'bg-danger-500' : 'bg-warning-500'
                 }`} />
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center space-x-2">
-                    <span className="text-sm font-medium text-gray-900">{log.agent}</span>
-                    <span className="text-xs text-gray-400">{log.timestamp ? new Date(log.timestamp).toLocaleTimeString() : ''}</span>
+                    <span className="text-sm font-medium text-navy-900">{log.agent}</span>
+                    <span className="text-xs text-navy-400">{log.timestamp ? new Date(log.timestamp).toLocaleTimeString() : ''}</span>
                   </div>
-                  <p className="text-sm text-gray-600 truncate">{log.message}</p>
+                  <p className="text-sm text-navy-600 truncate">{log.message}</p>
                 </div>
               </div>
             ))}
@@ -385,24 +389,24 @@ function AgentsTab({ agentResults, agentLogs, onRunAll, onRunSingle, loadingAll,
       )}
       {agentResults?.risk_summary?.credit_verdict && (
         <div className={`rounded-xl p-6 ${
-          agentResults.risk_summary.credit_verdict === 'approve' ? 'bg-green-50 border border-green-200' :
-          agentResults.risk_summary.credit_verdict === 'approve_with_conditions' ? 'bg-amber-50 border border-amber-200' :
-          'bg-red-50 border border-red-200'
+          agentResults.risk_summary.credit_verdict === 'approve' ? 'bg-success-50 border border-success-200' :
+          agentResults.risk_summary.credit_verdict === 'approve_with_conditions' ? 'bg-warning-50 border border-warning-200' :
+          'bg-danger-50 border border-danger-200'
         }`}>
           <h4 className="font-bold text-lg mb-2">Agent Verdict: {agentResults.risk_summary.credit_verdict.replace(/_/g, ' ').toUpperCase()}</h4>
           {agentResults.risk_summary.confidence_level != null && <p className="text-sm mb-2">Confidence: {agentResults.risk_summary.confidence_level}%</p>}
           {agentResults.risk_summary.key_strengths?.length > 0 && (
-            <div className="mb-2"><p className="text-sm font-medium text-green-800">Strengths:</p>
-              <ul className="list-disc list-inside text-sm text-gray-700">{agentResults.risk_summary.key_strengths.map((s, i) => <li key={i}>{s}</li>)}</ul></div>
+            <div className="mb-2"><p className="text-sm font-medium text-success-800">Strengths:</p>
+              <ul className="list-disc list-inside text-sm text-navy-700">{agentResults.risk_summary.key_strengths.map((s, i) => <li key={i}>{s}</li>)}</ul></div>
           )}
           {agentResults.risk_summary.key_concerns?.length > 0 && (
-            <div className="mb-2"><p className="text-sm font-medium text-red-800">Concerns:</p>
-              <ul className="list-disc list-inside text-sm text-gray-700">{agentResults.risk_summary.key_concerns.map((c, i) => <li key={i}>{c}</li>)}</ul></div>
+            <div className="mb-2"><p className="text-sm font-medium text-danger-800">Concerns:</p>
+              <ul className="list-disc list-inside text-sm text-navy-700">{agentResults.risk_summary.key_concerns.map((c, i) => <li key={i}>{c}</li>)}</ul></div>
           )}
           {agentResults.risk_summary.reasoning_walkthrough && (
             <div className="mt-3 bg-white/60 rounded-lg p-4">
-              <p className="text-xs font-medium text-gray-500 mb-1">AI Reasoning Walkthrough:</p>
-              <p className="text-sm text-gray-700 whitespace-pre-wrap">{agentResults.risk_summary.reasoning_walkthrough}</p>
+              <p className="text-xs font-medium text-navy-500 mb-1">AI Reasoning Walkthrough:</p>
+              <p className="text-sm text-navy-700 whitespace-pre-wrap">{agentResults.risk_summary.reasoning_walkthrough}</p>
             </div>
           )}
         </div>
@@ -420,17 +424,17 @@ function OverviewTab({ summary, riskScore, financials, company }) {
   return (
     <div className="space-y-6">
       {/* Company Quick Info */}
-      <div className="bg-white rounded-xl shadow-sm border p-8">
+      <div className="card p-8">
         <h3 className="text-xl font-semibold mb-5">Entity Details</h3>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-x-8 gap-y-5 text-base">
-          <div><span className="text-gray-500">PAN:</span> <span className="font-medium ml-1">{company.pan || 'N/A'}</span></div>
-          <div><span className="text-gray-500">CIN:</span> <span className="font-medium ml-1">{company.cin || 'N/A'}</span></div>
-          <div><span className="text-gray-500">GST:</span> <span className="font-medium ml-1">{company.gst_number || 'N/A'}</span></div>
-          <div><span className="text-gray-500">Turnover:</span> <span className="font-medium ml-1">{company.annual_turnover ? `₹${Number(company.annual_turnover).toLocaleString()}` : 'N/A'}</span></div>
-          <div><span className="text-gray-500">Loan Type:</span> <span className="font-medium ml-1">{company.loan_type || 'N/A'}</span></div>
-          <div><span className="text-gray-500">Tenure:</span> <span className="font-medium ml-1">{company.loan_tenure_months ? `${company.loan_tenure_months} months` : 'N/A'}</span></div>
-          <div><span className="text-gray-500">Interest:</span> <span className="font-medium ml-1">{company.proposed_interest_rate ? `${company.proposed_interest_rate}%` : 'N/A'}</span></div>
-          <div><span className="text-gray-500">Purpose:</span> <span className="font-medium ml-1">{company.loan_purpose || 'N/A'}</span></div>
+          <div><span className="text-navy-500">PAN:</span> <span className="font-medium ml-1">{company.pan || 'N/A'}</span></div>
+          <div><span className="text-navy-500">CIN:</span> <span className="font-medium ml-1">{company.cin || 'N/A'}</span></div>
+          <div><span className="text-navy-500">GST:</span> <span className="font-medium ml-1">{company.gst_number || 'N/A'}</span></div>
+          <div><span className="text-navy-500">Turnover:</span> <span className="font-medium ml-1">{company.annual_turnover ? `₹${Number(company.annual_turnover).toLocaleString()}` : 'N/A'}</span></div>
+          <div><span className="text-navy-500">Loan Type:</span> <span className="font-medium ml-1">{company.loan_type || 'N/A'}</span></div>
+          <div><span className="text-navy-500">Tenure:</span> <span className="font-medium ml-1">{company.loan_tenure_months ? `${company.loan_tenure_months} months` : 'N/A'}</span></div>
+          <div><span className="text-navy-500">Interest:</span> <span className="font-medium ml-1">{company.proposed_interest_rate ? `${company.proposed_interest_rate}%` : 'N/A'}</span></div>
+          <div><span className="text-navy-500">Purpose:</span> <span className="font-medium ml-1">{company.loan_purpose || 'N/A'}</span></div>
         </div>
       </div>
       {/* Quick Stats */}
@@ -442,7 +446,7 @@ function OverviewTab({ summary, riskScore, financials, company }) {
       </div>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {fiveCsData.length > 0 && (
-          <div className="bg-white rounded-xl shadow-sm border p-6">
+          <div className="card p-6">
             <h3 className="text-lg font-semibold mb-4">Five Cs Evaluation</h3>
             <ResponsiveContainer width="100%" height={300}>
               <RadarChart data={fiveCsData}>
@@ -453,7 +457,7 @@ function OverviewTab({ summary, riskScore, financials, company }) {
           </div>
         )}
         {riskScore?.feature_importance && (
-          <div className="bg-white rounded-xl shadow-sm border p-6">
+          <div className="card p-6">
             <h3 className="text-lg font-semibold mb-4">Risk Factor Importance</h3>
             <ResponsiveContainer width="100%" height={300}>
               <BarChart data={Object.entries(riskScore.feature_importance).slice(0, 8).map(([k, v]) => ({ name: k.replace(/_/g, ' '), value: v }))} layout="vertical">
@@ -465,7 +469,7 @@ function OverviewTab({ summary, riskScore, financials, company }) {
         )}
       </div>
       {financials.length > 0 && (
-        <div className="bg-white rounded-xl shadow-sm border p-6">
+        <div className="card p-6">
           <h3 className="text-lg font-semibold mb-4">Key Financial Metrics</h3>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <MetricCard label="Revenue" value={financials[0].revenue} prefix="₹" />
@@ -480,8 +484,8 @@ function OverviewTab({ summary, riskScore, financials, company }) {
 }
 
 function QuickStat({ label, value, color }) {
-  const colorMap = { blue: 'bg-blue-50 text-blue-700', amber: 'bg-amber-50 text-amber-700',
-    purple: 'bg-purple-50 text-purple-700', green: 'bg-green-50 text-green-700', red: 'bg-red-50 text-red-700' };
+  const colorMap = { blue: 'bg-blue-50 text-blue-700', amber: 'bg-warning-50 text-warning-700',
+    purple: 'bg-purple-50 text-purple-700', green: 'bg-success-50 text-success-700', red: 'bg-danger-50 text-danger-700' };
   return (
     <div className={`${colorMap[color]} rounded-xl p-5 text-center`}>
       <p className="text-3xl font-bold">{value}</p><p className="text-base mt-1">{label}</p>
@@ -497,8 +501,8 @@ function MetricCard({ label, value, prefix = '', format }) {
     else display = `${prefix}${Number(value).toLocaleString()}`;
   }
   return (
-    <div className="bg-gray-50 rounded-lg p-4 text-center">
-      <p className="text-xl font-bold text-gray-900">{display}</p><p className="text-sm text-gray-500">{label}</p>
+    <div className="bg-navy-50 rounded-lg p-4 text-center">
+      <p className="text-xl font-bold text-navy-900">{display}</p><p className="text-sm text-navy-500">{label}</p>
     </div>
   );
 }
@@ -558,18 +562,18 @@ function DocumentsTab({ companyId, documents, onRefresh, actionLoading, setActio
   return (
     <div className="space-y-6">
       {/* Required Documents Checklist */}
-      <div className="bg-white rounded-xl shadow-sm border p-6">
+      <div className="card p-6">
         <h3 className="text-lg font-semibold mb-4">Required Documents Checklist</h3>
         <div className="grid grid-cols-1 md:grid-cols-5 gap-3">
           {requiredTypes.map((rt) => {
             const uploaded = uploadedTypes.includes(rt.type);
             return (
               <div key={rt.type} className={`rounded-lg p-3 border-2 text-center ${
-                uploaded ? 'border-green-400 bg-green-50' : 'border-dashed border-gray-300 bg-gray-50'
+                uploaded ? 'border-success-400 bg-success-50' : 'border-dashed border-navy-300 bg-navy-50'
               }`}>
-                {uploaded ? <CheckCircle className="h-6 w-6 text-green-500 mx-auto mb-1" /> : <Upload className="h-6 w-6 text-gray-400 mx-auto mb-1" />}
-                <p className={`text-sm font-medium ${uploaded ? 'text-green-700' : 'text-gray-600'}`}>{rt.label}</p>
-                <p className="text-xs text-gray-400">{rt.desc}</p>
+                {uploaded ? <CheckCircle className="h-6 w-6 text-success-500 mx-auto mb-1" /> : <Upload className="h-6 w-6 text-navy-400 mx-auto mb-1" />}
+                <p className={`text-sm font-medium ${uploaded ? 'text-success-700' : 'text-navy-600'}`}>{rt.label}</p>
+                <p className="text-xs text-navy-400">{rt.desc}</p>
               </div>
             );
           })}
@@ -577,22 +581,22 @@ function DocumentsTab({ companyId, documents, onRefresh, actionLoading, setActio
       </div>
 
       {/* Upload Section */}
-      <div className="bg-white rounded-xl shadow-sm border p-6">
+      <div className="card p-6">
         <div className="flex justify-between items-center mb-4">
           <h3 className="text-lg font-semibold">Upload Documents</h3>
-          <span className="text-sm text-gray-500">{documents.filter(d => d.processing_status === 'processed').length} / {documents.length} processed</span>
+          <span className="text-sm text-navy-500">{documents.filter(d => d.processing_status === 'processed').length} / {documents.length} processed</span>
         </div>
         <div className="flex items-center space-x-4 mb-4">
-          <label className="text-sm font-medium text-gray-700">Document Type:</label>
+          <label className="text-sm font-medium text-navy-700">Document Type:</label>
           <select value={selectedType} onChange={(e) => setSelectedType(e.target.value)}
-            className="rounded-lg border-gray-300 border px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500">
+            className="rounded-lg border-navy-300 border px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500">
             {DOC_TYPE_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
           </select>
         </div>
-        <div className="border-2 border-dashed border-gray-300 rounded-xl p-8 text-center hover:border-blue-400 transition">
-          <Upload className="h-10 w-10 text-gray-400 mx-auto mb-3" />
-          <p className="text-gray-600 mb-2">Drag & drop or click to upload documents</p>
-          <p className="text-sm text-gray-400 mb-4">Supports: PDF, PNG, JPG — Annual Reports, ALM, Shareholding, Borrowing Profile, Portfolio Data</p>
+        <div className="border-2 border-dashed border-navy-300 rounded-xl p-8 text-center hover:border-blue-400 transition">
+          <Upload className="h-10 w-10 text-navy-400 mx-auto mb-3" />
+          <p className="text-navy-600 mb-2">Drag & drop or click to upload documents</p>
+          <p className="text-sm text-navy-400 mb-4">Supports: PDF, PNG, JPG — Annual Reports, ALM, Shareholding, Borrowing Profile, Portfolio Data</p>
           <label className="inline-flex items-center px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 cursor-pointer transition">
             {uploading ? <Loader2 className="h-5 w-5 animate-spin mr-2" /> : <Upload className="h-5 w-5 mr-2" />}
             <span>{uploading ? 'Uploading...' : 'Select Files'}</span>
@@ -603,37 +607,37 @@ function DocumentsTab({ companyId, documents, onRefresh, actionLoading, setActio
 
       {/* Document List with Classification Approval */}
       {documents.length > 0 && (
-        <div className="bg-white rounded-xl shadow-sm border p-6">
+        <div className="card p-6">
           <h3 className="text-lg font-semibold mb-4">Uploaded Documents — Classification Review</h3>
           <div className="space-y-3">
             {documents.map((doc) => (
-              <div key={doc.id} className={`rounded-lg border p-4 ${doc.classification_approved ? 'border-green-200 bg-green-50/30' : 'border-amber-200 bg-amber-50/30'}`}>
+              <div key={doc.id} className={`rounded-lg border p-4 ${doc.classification_approved ? 'border-success-200 bg-success-50/30' : 'border-warning-200 bg-warning-50/30'}`}>
                 <div className="flex items-start justify-between">
                   <div className="flex-1">
                     <div className="flex items-center space-x-2 mb-1">
-                      <FileText className="h-4 w-4 text-gray-500" />
-                      <span className="font-medium text-gray-900 text-sm">{doc.original_filename}</span>
+                      <FileText className="h-4 w-4 text-navy-500" />
+                      <span className="font-medium text-navy-900 text-sm">{doc.original_filename}</span>
                       <span className={`px-2 py-0.5 text-xs rounded-full ${
-                        doc.processing_status === 'processed' ? 'bg-green-100 text-green-700' : doc.processing_status === 'failed' ? 'bg-red-100 text-red-700' : 'bg-gray-100 text-gray-700'
+                        doc.processing_status === 'processed' ? 'bg-success-100 text-success-700' : doc.processing_status === 'failed' ? 'bg-danger-100 text-danger-700' : 'bg-navy-100 text-navy-700'
                       }`}>{doc.processing_status}</span>
                     </div>
-                    <div className="flex items-center space-x-4 text-xs text-gray-500">
-                      <span>Auto-classified: <strong className="text-gray-700">{doc.detected_doc_type || doc.document_type}</strong></span>
+                    <div className="flex items-center space-x-4 text-xs text-navy-500">
+                      <span>Auto-classified: <strong className="text-navy-700">{doc.detected_doc_type || doc.document_type}</strong></span>
                       {doc.user_corrected_type && <span>User corrected: <strong className="text-blue-700">{doc.user_corrected_type}</strong></span>}
                       {doc.confidence_score != null && <span>Confidence: {(doc.confidence_score * 100).toFixed(0)}%</span>}
-                      {doc.ocr_used && <span className="text-amber-600">OCR Used</span>}
+                      {doc.ocr_used && <span className="text-warning-600">OCR Used</span>}
                     </div>
                   </div>
                   <div className="flex items-center space-x-2">
                     {doc.classification_approved ? (
-                      <span className="flex items-center text-green-600 text-xs font-medium"><CheckCircle className="h-4 w-4 mr-1" />Approved</span>
+                      <span className="flex items-center text-success-600 text-xs font-medium"><CheckCircle className="h-4 w-4 mr-1" />Approved</span>
                     ) : (
                       <>
-                        <button onClick={() => handleApprove(doc.id)} className="flex items-center px-3 py-1.5 bg-green-600 text-white rounded-lg text-xs hover:bg-green-700 transition">
+                        <button onClick={() => handleApprove(doc.id)} className="flex items-center px-3 py-1.5 bg-success-600 text-white rounded-lg text-xs hover:bg-success-700 transition">
                           <Check className="h-3 w-3 mr-1" />Approve
                         </button>
                         <button onClick={() => { setEditingDoc(doc.id); setCorrectedType(doc.document_type); }}
-                          className="flex items-center px-3 py-1.5 bg-amber-600 text-white rounded-lg text-xs hover:bg-amber-700 transition">
+                          className="flex items-center px-3 py-1.5 bg-warning-600 text-white rounded-lg text-xs hover:bg-warning-700 transition">
                           <Edit3 className="h-3 w-3 mr-1" />Edit Type
                         </button>
                       </>
@@ -643,11 +647,11 @@ function DocumentsTab({ companyId, documents, onRefresh, actionLoading, setActio
                 {editingDoc === doc.id && (
                   <div className="mt-3 flex items-center space-x-3 p-3 bg-white rounded-lg border">
                     <select value={correctedType} onChange={(e) => setCorrectedType(e.target.value)}
-                      className="rounded-lg border-gray-300 border px-3 py-1.5 text-sm flex-1">
+                      className="rounded-lg border-navy-300 border px-3 py-1.5 text-sm flex-1">
                       {DOC_TYPE_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
                     </select>
                     <button onClick={() => handleCorrect(doc.id)} className="px-4 py-1.5 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700">Save</button>
-                    <button onClick={() => setEditingDoc(null)} className="px-4 py-1.5 bg-gray-200 text-gray-700 rounded-lg text-sm hover:bg-gray-300">Cancel</button>
+                    <button onClick={() => setEditingDoc(null)} className="px-4 py-1.5 bg-navy-200 text-navy-700 rounded-lg text-sm hover:bg-navy-300">Cancel</button>
                   </div>
                 )}
               </div>
@@ -671,8 +675,8 @@ function FinancialsTab({ financials, onExtract, loading }) {
         <EmptyState message="No financial data extracted yet. Upload documents and click 'Extract with AI'." />
       ) : (
         financials.map((metric, idx) => (
-          <div key={metric.id || idx} className="bg-white rounded-xl shadow-sm border p-6">
-            <h4 className="font-medium text-gray-700 mb-4">Fiscal Year: {metric.fiscal_year || 'N/A'}</h4>
+          <div key={metric.id || idx} className="card p-6">
+            <h4 className="font-medium text-navy-700 mb-4">Fiscal Year: {metric.fiscal_year || 'N/A'}</h4>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               <MetricCard label="Revenue" value={metric.revenue} prefix="₹" />
               <MetricCard label="Net Profit" value={metric.net_profit} prefix="₹" />
@@ -684,7 +688,7 @@ function FinancialsTab({ financials, onExtract, loading }) {
               <MetricCard label="Profit Margin" value={metric.profit_margin} format="pct" />
             </div>
             {metric.director_names?.length > 0 && (
-              <div className="mt-4"><p className="text-sm text-gray-600"><strong>Directors:</strong> {metric.director_names.join(', ')}</p></div>
+              <div className="mt-4"><p className="text-sm text-navy-600"><strong>Directors:</strong> {metric.director_names.join(', ')}</p></div>
             )}
           </div>
         ))
@@ -705,21 +709,21 @@ function ResearchTab({ research, onRun, loading }) {
         <EmptyState message="No research findings yet. Click 'Run Research Agent' to gather web intelligence." />
       ) : (
         research.map((finding, idx) => (
-          <div key={finding.id || idx} className="bg-white rounded-xl shadow-sm border p-5">
+          <div key={finding.id || idx} className="card p-5">
             <div className="flex items-start justify-between">
               <div>
-                <div className="flex items-center space-x-2 mb-1">
-                  <span className={`px-2 py-0.5 text-xs font-medium rounded-full ${
-                    finding.sentiment === 'positive' ? 'bg-green-100 text-green-700' :
-                    finding.sentiment === 'negative' ? 'bg-red-100 text-red-700' : 'bg-gray-100 text-gray-700'
+                <div className="flex items-center space-x-2 mb-1.5">
+                  <span className={`badge ${
+                    finding.sentiment === 'positive' ? 'badge-success' :
+                    finding.sentiment === 'negative' ? 'badge-danger' : 'badge-neutral'
                   }`}>{finding.sentiment || 'neutral'}</span>
-                  <span className="px-2 py-0.5 text-xs font-medium rounded-full bg-blue-100 text-blue-700">{finding.category}</span>
+                  <span className="badge badge-info">{finding.category}</span>
                 </div>
-                <h4 className="font-medium text-gray-900">{finding.title}</h4>
+                <h4 className="font-medium text-navy-900">{finding.title}</h4>
               </div>
             </div>
-            <p className="text-sm text-gray-600 mt-2">{finding.summary}</p>
-            {finding.source_url && <a href={finding.source_url} target="_blank" rel="noopener noreferrer" className="text-xs text-blue-600 hover:underline mt-2 block">View Source</a>}
+            <p className="text-sm text-navy-600 mt-2">{finding.summary}</p>
+            {finding.source_url && <a href={finding.source_url} target="_blank" rel="noopener noreferrer" className="text-xs text-accent-700 hover:underline mt-2 block font-medium">View Source →</a>}
           </div>
         ))
       )}
@@ -739,23 +743,22 @@ function PromoterTab({ promoters, onRun, loading }) {
         <EmptyState message="No promoter analysis yet. Extract financials first, then click 'Analyze Promoters'." />
       ) : (
         promoters.map((p, idx) => (
-          <div key={p.id || idx} className="bg-white rounded-xl shadow-sm border p-6">
+          <div key={p.id || idx} className="card p-6">
             <div className="flex items-center justify-between mb-3">
-              <h4 className="text-lg font-medium">{p.promoter_name}</h4>
-              <span className={`px-3 py-1 text-sm font-medium rounded-full ${
-                p.risk_level === 'low' ? 'bg-green-100 text-green-700' :
-                p.risk_level === 'medium' ? 'bg-amber-100 text-amber-700' :
-                p.risk_level === 'high' ? 'bg-red-100 text-red-700' : 'bg-red-200 text-red-800'
+              <h4 className="text-lg font-semibold text-navy-900">{p.promoter_name}</h4>
+              <span className={`badge !text-sm !py-1.5 !px-3 ${
+                p.risk_level === 'low' ? 'badge-success' :
+                p.risk_level === 'medium' ? 'badge-warning' : 'badge-danger'
               }`}>{p.risk_level?.toUpperCase()} RISK</span>
             </div>
-            <p className="text-sm text-gray-500 mb-3">{p.designation || 'Role unknown'}</p>
+            <p className="text-sm text-navy-500 mb-3">{p.designation || 'Role unknown'}</p>
             <div className="flex space-x-4 mb-3">
               <FlagBadge label="Bankruptcy" active={p.bankruptcy_flag} />
               <FlagBadge label="Fraud" active={p.fraud_flag} />
               <FlagBadge label="Regulatory" active={p.regulatory_violation_flag} />
             </div>
-            {p.background_summary && <p className="text-sm text-gray-600">{p.background_summary}</p>}
-            {p.risk_summary && <p className="text-sm text-gray-700 mt-2 font-medium">Risk: {p.risk_summary}</p>}
+            {p.background_summary && <p className="text-sm text-navy-600">{p.background_summary}</p>}
+            {p.risk_summary && <p className="text-sm text-navy-700 mt-2 font-medium">Risk: {p.risk_summary}</p>}
           </div>
         ))
       )}
@@ -765,7 +768,7 @@ function PromoterTab({ promoters, onRun, loading }) {
 
 function FlagBadge({ label, active }) {
   return (
-    <span className={`flex items-center space-x-1 text-xs ${active ? 'text-red-600' : 'text-green-600'}`}>
+    <span className={`flex items-center space-x-1 text-xs font-medium ${active ? 'text-danger-600' : 'text-success-600'}`}>
       {active ? <XCircle className="h-3.5 w-3.5" /> : <CheckCircle className="h-3.5 w-3.5" />}<span>{label}</span>
     </span>
   );
@@ -783,19 +786,19 @@ function WarningsTab({ flags, onDetect, loading }) {
         <EmptyState message="No risk flags detected. Extract financials first to run validation." />
       ) : (
         flags.map((flag, idx) => (
-          <div key={flag.id || idx} className={`rounded-xl border-l-4 p-5 bg-white shadow-sm ${
-            flag.severity === 'critical' ? 'border-l-red-600' : flag.severity === 'high' ? 'border-l-orange-500' :
-            flag.severity === 'medium' ? 'border-l-amber-400' : 'border-l-blue-400'
+          <div key={flag.id || idx} className={`rounded-xl border-l-4 p-5 bg-white shadow-card ${
+            flag.severity === 'critical' ? 'border-l-danger-600' : flag.severity === 'high' ? 'border-l-orange-500' :
+            flag.severity === 'medium' ? 'border-l-warning-400' : 'border-l-accent-400'
           }`}>
-            <div className="flex items-center space-x-2 mb-1">
-              <span className={`px-2 py-0.5 text-xs font-bold rounded ${
-                flag.severity === 'critical' ? 'bg-red-100 text-red-700' : flag.severity === 'high' ? 'bg-orange-100 text-orange-700' :
-                flag.severity === 'medium' ? 'bg-amber-100 text-amber-700' : 'bg-blue-100 text-blue-700'
+            <div className="flex items-center space-x-2 mb-1.5">
+              <span className={`badge ${
+                flag.severity === 'critical' ? 'badge-danger' : flag.severity === 'high' ? 'bg-orange-50 text-orange-700 ring-1 ring-inset ring-orange-200' :
+                flag.severity === 'medium' ? 'badge-warning' : 'badge-info'
               }`}>{flag.severity?.toUpperCase()}</span>
-              <span className="text-xs text-gray-500">{flag.flag_type?.replace(/_/g, ' ')}</span>
+              <span className="text-xs text-navy-500">{flag.flag_type?.replace(/_/g, ' ')}</span>
             </div>
-            <p className="text-sm text-gray-700">{flag.description}</p>
-            {flag.discrepancy_pct != null && <p className="text-xs text-gray-500 mt-1">Discrepancy: {flag.discrepancy_pct}%</p>}
+            <p className="text-sm text-navy-700">{flag.description}</p>
+            {flag.discrepancy_pct != null && <p className="text-xs text-navy-500 mt-1">Discrepancy: {flag.discrepancy_pct}%</p>}
           </div>
         ))
       )}
@@ -813,8 +816,8 @@ function SWOTTab({ swotData, onGenerate, loading }) {
   ] : [];
 
   const colorMap = {
-    green: { bg: 'bg-green-50', border: 'border-green-200', text: 'text-green-700', icon: 'text-green-600', bullet: 'bg-green-500' },
-    red: { bg: 'bg-red-50', border: 'border-red-200', text: 'text-red-700', icon: 'text-red-600', bullet: 'bg-red-500' },
+    green: { bg: 'bg-success-50', border: 'border-success-200', text: 'text-success-700', icon: 'text-success-600', bullet: 'bg-success-500' },
+    red: { bg: 'bg-danger-50', border: 'border-danger-200', text: 'text-danger-700', icon: 'text-danger-600', bullet: 'bg-danger-500' },
     blue: { bg: 'bg-blue-50', border: 'border-blue-200', text: 'text-blue-700', icon: 'text-blue-600', bullet: 'bg-blue-500' },
     orange: { bg: 'bg-orange-50', border: 'border-orange-200', text: 'text-orange-700', icon: 'text-orange-600', bullet: 'bg-orange-500' },
   };
@@ -824,7 +827,7 @@ function SWOTTab({ swotData, onGenerate, loading }) {
       <div className="flex justify-between items-center">
         <div>
           <h3 className="text-lg font-semibold">SWOT Analysis</h3>
-          <p className="text-sm text-gray-500 mt-0.5">AI-generated analysis triangulating financial data, research, promoter analysis, and risk flags</p>
+          <p className="text-sm text-navy-500 mt-0.5">AI-generated analysis triangulating financial data, research, promoter analysis, and risk flags</p>
         </div>
         <ActionButton onClick={onGenerate} loading={loading} icon={Target} label="Generate SWOT" />
       </div>
@@ -834,9 +837,9 @@ function SWOTTab({ swotData, onGenerate, loading }) {
       ) : (
         <>
           {swotData.summary && (
-            <div className="bg-white rounded-xl shadow-sm border p-6">
-              <h4 className="font-semibold text-gray-900 mb-2">Executive Summary</h4>
-              <p className="text-sm text-gray-700">{swotData.summary}</p>
+            <div className="card p-6">
+              <h4 className="font-semibold text-navy-900 mb-2">Executive Summary</h4>
+              <p className="text-sm text-navy-700">{swotData.summary}</p>
             </div>
           )}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -853,20 +856,20 @@ function SWOTTab({ swotData, onGenerate, loading }) {
                       {section.items.map((item, i) => (
                         <li key={i} className="flex items-start">
                           <div className={`h-2 w-2 rounded-full ${c.bullet} mt-1.5 mr-3 flex-shrink-0`} />
-                          <span className="text-sm text-gray-700">{item}</span>
+                          <span className="text-sm text-navy-700">{item}</span>
                         </li>
                       ))}
                     </ul>
                   ) : (
-                    <p className="text-sm text-gray-400 italic">No items identified</p>
+                    <p className="text-sm text-navy-400 italic">No items identified</p>
                   )}
                 </div>
               );
             })}
           </div>
           {swotData.data_sources && (
-            <div className="bg-white rounded-xl shadow-sm border p-4">
-              <p className="text-xs text-gray-500">
+            <div className="card p-4">
+              <p className="text-xs text-navy-500">
                 <strong>Data Sources:</strong>{' '}
                 {Object.entries(swotData.data_sources).map(([k, v]) => `${k.replace(/_/g, ' ')}: ${v}`).join(' • ')}
               </p>
@@ -891,70 +894,70 @@ function RiskTab({ riskScore, onCalculate, loading, dueDiligenceNotes, onSaveNot
       ) : (
         <>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="bg-white rounded-xl shadow-sm border p-6 text-center">
-              <p className="text-sm text-gray-500 mb-2">Probability of Default</p>
-              <p className={`text-4xl font-bold ${
-                riskScore.probability_of_default < 0.15 ? 'text-green-600' :
-                riskScore.probability_of_default < 0.35 ? 'text-amber-600' : 'text-red-600'
+            <div className="card p-6 text-center">
+              <p className="text-[11px] font-bold text-navy-400 uppercase tracking-wider mb-2">Probability of Default</p>
+              <p className={`text-4xl font-bold tabular-nums ${
+                riskScore.probability_of_default < 0.15 ? 'text-success-600' :
+                riskScore.probability_of_default < 0.35 ? 'text-warning-600' : 'text-danger-600'
               }`}>{(riskScore.probability_of_default * 100).toFixed(1)}%</p>
-              <p className={`mt-2 text-sm font-medium uppercase ${
-                riskScore.risk_level === 'low' ? 'text-green-600' : riskScore.risk_level === 'medium' ? 'text-amber-600' : 'text-red-600'
-              }`}>{riskScore.risk_level} Risk</p>
+              <span className={`badge mt-2.5 ${
+                riskScore.risk_level === 'low' ? 'badge-success' : riskScore.risk_level === 'medium' ? 'badge-warning' : 'badge-danger'
+              }`}>{riskScore.risk_level} risk</span>
             </div>
-            <div className="bg-white rounded-xl shadow-sm border p-6 text-center">
-              <p className="text-sm text-gray-500 mb-2">Loan Decision</p>
+            <div className="card p-6 text-center">
+              <p className="text-[11px] font-bold text-navy-400 uppercase tracking-wider mb-2">Loan Decision</p>
               <p className={`text-xl font-bold ${
-                riskScore.decision === 'approve' ? 'text-green-600' : riskScore.decision === 'approve_with_conditions' ? 'text-amber-600' : 'text-red-600'
+                riskScore.decision === 'approve' ? 'text-success-600' : riskScore.decision === 'approve_with_conditions' ? 'text-warning-600' : 'text-danger-600'
               }`}>{riskScore.decision?.replace(/_/g, ' ').toUpperCase()}</p>
-              {riskScore.recommended_loan_limit > 0 && <p className="text-sm text-gray-500 mt-2">Limit: ₹{Number(riskScore.recommended_loan_limit).toLocaleString()}</p>}
+              {riskScore.recommended_loan_limit > 0 && <p className="text-sm text-navy-500 mt-2">Limit: ₹{Number(riskScore.recommended_loan_limit).toLocaleString()}</p>}
             </div>
-            <div className="bg-white rounded-xl shadow-sm border p-6 text-center">
-              <p className="text-sm text-gray-500 mb-2">Suggested Interest Rate</p>
-              <p className="text-4xl font-bold text-blue-600">{riskScore.suggested_interest_rate ? `${riskScore.suggested_interest_rate}%` : 'N/A'}</p>
-              <p className="text-sm text-gray-500 mt-2">Per Annum</p>
+            <div className="card p-6 text-center">
+              <p className="text-[11px] font-bold text-navy-400 uppercase tracking-wider mb-2">Suggested Interest Rate</p>
+              <p className="text-4xl font-bold text-navy-900 tabular-nums">{riskScore.suggested_interest_rate ? `${riskScore.suggested_interest_rate}%` : 'N/A'}</p>
+              <p className="text-sm text-navy-500 mt-2">Per Annum</p>
             </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {riskScore.positive_factors?.length > 0 && (
-              <div className="bg-white rounded-xl shadow-sm border p-6">
-                <h4 className="font-semibold text-green-700 mb-3 flex items-center"><TrendingUp className="h-5 w-5 mr-2" /> Positive Factors</h4>
+              <div className="card p-6">
+                <h4 className="font-semibold text-success-700 mb-3 flex items-center"><TrendingUp className="h-5 w-5 mr-2" /> Positive Factors</h4>
                 <ul className="space-y-2">{riskScore.positive_factors.map((f, i) => (
-                  <li key={i} className="text-sm text-gray-700 flex items-start"><CheckCircle className="h-4 w-4 text-green-500 mr-2 mt-0.5 flex-shrink-0" />{f}</li>
+                  <li key={i} className="text-sm text-navy-700 flex items-start"><CheckCircle className="h-4 w-4 text-success-500 mr-2 mt-0.5 flex-shrink-0" />{f}</li>
                 ))}</ul>
               </div>
             )}
             {riskScore.negative_factors?.length > 0 && (
-              <div className="bg-white rounded-xl shadow-sm border p-6">
-                <h4 className="font-semibold text-red-700 mb-3 flex items-center"><TrendingDown className="h-5 w-5 mr-2" /> Negative Factors</h4>
+              <div className="card p-6">
+                <h4 className="font-semibold text-danger-700 mb-3 flex items-center"><TrendingDown className="h-5 w-5 mr-2" /> Negative Factors</h4>
                 <ul className="space-y-2">{riskScore.negative_factors.map((f, i) => (
-                  <li key={i} className="text-sm text-gray-700 flex items-start"><XCircle className="h-4 w-4 text-red-500 mr-2 mt-0.5 flex-shrink-0" />{f}</li>
+                  <li key={i} className="text-sm text-navy-700 flex items-start"><XCircle className="h-4 w-4 text-danger-500 mr-2 mt-0.5 flex-shrink-0" />{f}</li>
                 ))}</ul>
               </div>
             )}
           </div>
 
           {riskScore.five_cs_evaluation && (
-            <div className="bg-white rounded-xl shadow-sm border p-6">
-              <h4 className="font-semibold mb-4 flex items-center"><Shield className="h-5 w-5 mr-2 text-blue-600" /> Five Cs Credit Evaluation</h4>
+            <div className="card p-6">
+              <h4 className="font-semibold mb-4 flex items-center text-navy-900"><Shield className="h-5 w-5 mr-2 text-accent-700" /> Five Cs Credit Evaluation</h4>
               <div className="space-y-4">
                 {['character', 'capacity', 'capital', 'collateral', 'conditions'].map((cs) => {
                   const data = riskScore.five_cs_evaluation[cs];
                   if (!data) return null;
                   const pct = ((data.score / (data.max || 10)) * 100).toFixed(0);
                   return (
-                    <div key={cs} className="border rounded-lg p-4">
+                    <div key={cs} className="border border-navy-100 rounded-lg p-4">
                       <div className="flex items-center justify-between mb-2">
-                        <span className="font-medium text-gray-800 capitalize">{cs}</span>
-                        <span className={`text-sm font-bold ${pct >= 70 ? 'text-green-600' : pct >= 40 ? 'text-amber-600' : 'text-red-600'}`}>{data.score}/{data.max || 10}</span>
+                        <span className="font-semibold text-navy-800 capitalize">{cs}</span>
+                        <span className={`text-sm font-bold tabular-nums ${pct >= 70 ? 'text-success-600' : pct >= 40 ? 'text-warning-600' : 'text-danger-600'}`}>{data.score}/{data.max || 10}</span>
                       </div>
-                      <div className="w-full bg-gray-200 rounded-full h-2 mb-2">
-                        <div className={`h-2 rounded-full ${pct >= 70 ? 'bg-green-500' : pct >= 40 ? 'bg-amber-500' : 'bg-red-500'}`} style={{ width: `${pct}%` }} />
+                      <div className="w-full bg-navy-100 rounded-full h-1.5 mb-2">
+                        <div className={`h-1.5 rounded-full ${pct >= 70 ? 'bg-success-500' : pct >= 40 ? 'bg-warning-500' : 'bg-danger-500'}`} style={{ width: `${pct}%` }} />
                       </div>
-                      <p className="text-sm text-gray-600 mb-1">{data.assessment}</p>
+                      <p className="text-sm text-navy-600 mb-1">{data.assessment}</p>
                       {data.reasoning?.length > 0 && (
                         <ul className="mt-2 space-y-1">{data.reasoning.map((r, i) => (
-                          <li key={i} className="text-xs text-gray-500 flex items-start"><span className="mr-1.5 mt-0.5 text-blue-400">•</span>{r}</li>
+                          <li key={i} className="text-xs text-navy-500 flex items-start"><span className="mr-1.5 mt-0.5 text-accent-400">•</span>{r}</li>
                         ))}</ul>
                       )}
                     </div>
@@ -965,15 +968,15 @@ function RiskTab({ riskScore, onCalculate, loading, dueDiligenceNotes, onSaveNot
           )}
 
           {riskScore.reasoning_narrative && (
-            <div className="bg-white rounded-xl shadow-sm border p-6">
+            <div className="card p-6">
               <h4 className="font-semibold mb-3 flex items-center"><BookOpen className="h-5 w-5 mr-2 text-blue-600" /> AI Reasoning Narrative</h4>
-              <p className="text-xs text-gray-400 mb-4">Step-by-step walkthrough of the credit decision logic</p>
-              <div className="prose prose-sm max-w-none text-gray-700">
+              <p className="text-xs text-navy-400 mb-4">Step-by-step walkthrough of the credit decision logic</p>
+              <div className="prose prose-sm max-w-none text-navy-700">
                 {riskScore.reasoning_narrative.split('\n').map((line, i) => {
                   const trimmed = line.trim();
                   if (!trimmed) return <br key={i} />;
-                  if (trimmed.startsWith('## ')) return <h3 key={i} className="text-base font-semibold text-gray-800 mt-4 mb-2">{trimmed.slice(3)}</h3>;
-                  if (trimmed.startsWith('# ')) return <h2 key={i} className="text-lg font-bold text-gray-900 mt-4 mb-2">{trimmed.slice(2)}</h2>;
+                  if (trimmed.startsWith('## ')) return <h3 key={i} className="text-base font-semibold text-navy-800 mt-4 mb-2">{trimmed.slice(3)}</h3>;
+                  if (trimmed.startsWith('# ')) return <h2 key={i} className="text-lg font-bold text-navy-900 mt-4 mb-2">{trimmed.slice(2)}</h2>;
                   if (trimmed.startsWith('- ') || trimmed.startsWith('* ')) return <li key={i} className="ml-4 text-sm">{trimmed.slice(2)}</li>;
                   if (trimmed.startsWith('**') && trimmed.endsWith('**')) return <p key={i} className="font-semibold text-sm">{trimmed.slice(2, -2)}</p>;
                   return <p key={i} className="text-sm mb-1">{trimmed}</p>;
@@ -982,10 +985,10 @@ function RiskTab({ riskScore, onCalculate, loading, dueDiligenceNotes, onSaveNot
             </div>
           )}
 
-          <div className="bg-white rounded-xl shadow-sm border p-6">
+          <div className="card p-6">
             <h4 className="font-semibold mb-3 flex items-center"><ClipboardList className="h-5 w-5 mr-2" /> Due Diligence Notes</h4>
             <textarea value={dueDiligenceNotes} onChange={(e) => setDueDiligenceNotes(e.target.value)} rows={4}
-              className="w-full rounded-lg border-gray-300 border px-4 py-2.5 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="w-full rounded-lg border-navy-300 border px-4 py-2.5 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
               placeholder="Enter your due diligence notes here..." />
             <button onClick={() => onSaveNotes(dueDiligenceNotes)} className="mt-3 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition text-sm">Save Notes</button>
           </div>
@@ -998,10 +1001,10 @@ function RiskTab({ riskScore, onCalculate, loading, dueDiligenceNotes, onSaveNot
 // ─── Report Tab ───
 function ReportTab({ onDownload, loading, summary, swotData }) {
   return (
-    <div className="bg-white rounded-xl shadow-sm border p-8 text-center">
+    <div className="card p-8 text-center">
       <FileDown className="h-16 w-16 text-blue-600 mx-auto mb-4" />
       <h3 className="text-xl font-semibold mb-2">Credit Appraisal Memorandum</h3>
-      <p className="text-gray-500 mb-6 max-w-lg mx-auto">
+      <p className="text-navy-500 mb-6 max-w-lg mx-auto">
         Generate a comprehensive CAM report including company overview, financial summary,
         research intelligence, SWOT analysis, promoter analysis, risk score, and loan recommendation.
       </p>
@@ -1024,7 +1027,7 @@ function ReportTab({ onDownload, loading, summary, swotData }) {
 
 function ReportCheckItem({ label, ready }) {
   return (
-    <span className={`flex items-center space-x-1 text-sm ${ready ? 'text-green-600' : 'text-gray-400'}`}>
+    <span className={`flex items-center space-x-1 text-sm ${ready ? 'text-success-600' : 'text-navy-400'}`}>
       {ready ? <CheckCircle className="h-4 w-4" /> : <XCircle className="h-4 w-4" />}<span>{label}</span>
     </span>
   );
@@ -1042,8 +1045,8 @@ function ActionButton({ onClick, loading, icon: Icon, label }) {
 
 function EmptyState({ message }) {
   return (
-    <div className="bg-white rounded-xl shadow-sm border p-12 text-center">
-      <FileText className="h-12 w-12 text-gray-300 mx-auto mb-3" /><p className="text-gray-500">{message}</p>
+    <div className="card p-12 text-center">
+      <FileText className="h-12 w-12 text-navy-300 mx-auto mb-3" /><p className="text-navy-500">{message}</p>
     </div>
   );
 }

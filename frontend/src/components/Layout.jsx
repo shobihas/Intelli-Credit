@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Home, PlusCircle, BarChart3, Users, Info, Mail, Menu, X } from 'lucide-react';
+import { Home, PlusCircle, BarChart3, Users, Info, Mail, Menu, X, ShieldCheck, Lock } from 'lucide-react';
 
 const NAV_LINKS = [
   { to: '/', label: 'Home', icon: Home },
@@ -54,46 +54,52 @@ export default function Layout({ children }) {
 
   return (
     <div className="min-h-screen bg-navy-50 flex flex-col">
-      {/* Top Bar */}
-      <div className="bg-navy-950 text-navy-300 text-xs py-1.5 px-4 flex justify-between items-center">
-        <span className="flex items-center space-x-1.5">
-          <span className="h-1.5 w-1.5 rounded-full bg-blue-400 animate-pulse"></span>
+      {/* Trust Strip */}
+      <div className="bg-navy-950 text-navy-400 text-[11px] py-1.5 px-4 flex justify-between items-center border-b border-white/5">
+        <span className="flex items-center gap-1.5">
+          <ShieldCheck className="h-3 w-3 text-success-500" />
           <span>Corporate Credit Decisioning Engine</span>
         </span>
-        <span>AI-Powered &bull; RBI Compliant</span>
+        <span className="hidden sm:flex items-center gap-1.5">
+          <Lock className="h-3 w-3" />
+          <span>Encrypted &bull; RBI IRAC Compliant</span>
+        </span>
       </div>
 
       {/* Main Navigation */}
-      <nav className="gradient-bg text-white shadow-lg sticky top-0 z-50 border-b border-navy-700/50">
+      <nav className="bg-navy-950 text-white sticky top-0 z-50 border-b border-white/10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
             {/* Logo */}
-            <Link to="/" className="flex items-center space-x-3 group">
-              <LeafLogo className="h-9 w-9 group-hover:scale-110 transition-transform" />
+            <Link to="/" className="flex items-center space-x-2.5 group">
+              <LeafLogo className="h-8 w-8" />
               <div className="flex flex-col">
-                <span className="text-lg font-bold tracking-tight leading-none bg-gradient-to-r from-blue-300 to-white bg-clip-text text-transparent">
+                <span className="text-[15px] font-bold tracking-tight leading-none text-white">
                   Intelli-Credit
                 </span>
-                <span className="text-[10px] text-blue-300/70 font-medium tracking-wider uppercase">
-                  AI Credit Platform
+                <span className="text-[10px] text-navy-400 font-medium tracking-wider uppercase">
+                  Credit Decisioning
                 </span>
               </div>
             </Link>
 
             {/* Desktop Nav */}
-            <div className="hidden md:flex items-center space-x-1">
+            <div className="hidden md:flex items-center h-16">
               {NAV_LINKS.map(({ to, label, icon: Icon }) => (
                 <Link
                   key={to}
                   to={to}
-                  className={`flex items-center space-x-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
+                  className={`relative flex items-center space-x-1.5 h-16 px-3.5 text-[13px] font-medium tracking-tight transition-colors duration-150 ${
                     isActive(to)
-                      ? 'bg-blue-500/20 text-blue-200 shadow-sm ring-1 ring-blue-500/30'
-                      : 'text-navy-300 hover:bg-white/10 hover:text-white'
+                      ? 'text-white'
+                      : 'text-navy-400 hover:text-navy-100'
                   }`}
                 >
-                  <Icon className="h-4 w-4" />
+                  <Icon className="h-[15px] w-[15px]" />
                   <span>{label}</span>
+                  {isActive(to) && (
+                    <span className="absolute left-3.5 right-3.5 bottom-0 h-[2px] bg-accent-500 rounded-full" />
+                  )}
                 </Link>
               ))}
             </div>
@@ -101,7 +107,7 @@ export default function Layout({ children }) {
             {/* Mobile Toggle */}
             <button
               onClick={() => setMobileOpen(!mobileOpen)}
-              className="md:hidden p-2 rounded-lg text-navy-200 hover:bg-white/10 transition"
+              className="md:hidden p-2 rounded-lg text-navy-300 hover:bg-white/5 transition"
             >
               {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
@@ -110,16 +116,16 @@ export default function Layout({ children }) {
 
         {/* Mobile Nav */}
         {mobileOpen && (
-          <div className="md:hidden border-t border-navy-700/30 pb-3">
+          <div className="md:hidden border-t border-white/10 pb-2">
             {NAV_LINKS.map(({ to, label, icon: Icon }) => (
               <Link
                 key={to}
                 to={to}
                 onClick={() => setMobileOpen(false)}
-                className={`flex items-center space-x-2 px-4 py-2.5 text-sm font-medium transition ${
+                className={`flex items-center space-x-2.5 px-4 py-3 text-sm font-medium transition border-l-2 ${
                   isActive(to)
-                    ? 'bg-blue-500/20 text-blue-200'
-                    : 'text-navy-200 hover:bg-white/10 hover:text-white'
+                    ? 'bg-white/5 text-white border-accent-500'
+                    : 'text-navy-300 hover:bg-white/5 hover:text-white border-transparent'
                 }`}
               >
                 <Icon className="h-4 w-4" />
@@ -136,21 +142,21 @@ export default function Layout({ children }) {
       </main>
 
       {/* Footer */}
-      <footer className="bg-navy-950 text-navy-400 mt-auto border-t border-navy-800">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-2">
+      <footer className="bg-navy-950 text-navy-400 mt-auto border-t border-white/10">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
             <div className="flex items-center space-x-2">
               <LeafLogo className="h-4 w-4" />
-              <span className="text-blue-200 text-sm font-semibold">Intelli-Credit</span>
-              <span className="text-navy-600 text-xs">|</span>
+              <span className="text-navy-200 text-sm font-semibold">Intelli-Credit</span>
+              <span className="text-navy-700 text-xs">|</span>
               <span className="text-xs text-navy-500">AI-Powered Credit Decisioning Engine</span>
             </div>
             <div className="flex items-center space-x-4 text-xs">
-              <Link to="/about" className="hover:text-blue-300 transition">About</Link>
-              <Link to="/analyzer" className="hover:text-blue-300 transition">Analyzer</Link>
-              <Link to="/team" className="hover:text-blue-300 transition">Team</Link>
-              <Link to="/contact" className="hover:text-blue-300 transition">Contact</Link>
-              <span className="text-navy-600">|</span>
+              <Link to="/about" className="hover:text-navy-200 transition">About</Link>
+              <Link to="/analyzer" className="hover:text-navy-200 transition">Analyzer</Link>
+              <Link to="/team" className="hover:text-navy-200 transition">Team</Link>
+              <Link to="/contact" className="hover:text-navy-200 transition">Contact</Link>
+              <span className="text-navy-700">|</span>
               <span className="text-navy-500">&copy; {new Date().getFullYear()} Intelli-Credit</span>
             </div>
           </div>

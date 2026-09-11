@@ -13,8 +13,8 @@ from typing import Dict, Any, List, Optional
 import numpy as np
 import joblib
 import shap
-from langchain_openai import ChatOpenAI
-from langchain.prompts import ChatPromptTemplate
+from langchain_groq import ChatGroq
+from langchain_core.prompts import ChatPromptTemplate
 from sqlalchemy.orm import Session
 
 from app.models.models import (
@@ -43,10 +43,10 @@ class RiskScoringService:
     @property
     def llm(self):
         if self._llm is None:
-            self._llm = ChatOpenAI(
-                model="gpt-4o-mini",
+            self._llm = ChatGroq(
+                model="llama-3.1-8b-instant",
                 temperature=0.1,
-                api_key=settings.openai_api_key,
+                api_key=settings.groq_api_key,
             )
         return self._llm
 

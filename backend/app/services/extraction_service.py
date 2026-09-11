@@ -9,9 +9,9 @@ import re
 import logging
 from typing import Optional, Dict, Any
 
-from langchain_openai import ChatOpenAI
-from langchain.prompts import ChatPromptTemplate
-from langchain.output_parsers import PydanticOutputParser
+from langchain_groq import ChatGroq
+from langchain_core.prompts import ChatPromptTemplate
+from langchain_core.output_parsers import PydanticOutputParser
 from pydantic import BaseModel, Field
 from typing import List
 
@@ -65,10 +65,10 @@ class FinancialExtractionService:
     @property
     def llm(self):
         if self._llm is None:
-            self._llm = ChatOpenAI(
-                model="gpt-4o-mini",
+            self._llm = ChatGroq(
+                model="llama-3.1-8b-instant",
                 temperature=0,
-                api_key=settings.openai_api_key,
+                api_key=settings.groq_api_key,
             )
         return self._llm
 

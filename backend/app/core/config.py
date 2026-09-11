@@ -11,7 +11,7 @@ class Settings(BaseSettings):
 
     database_url: str = "postgresql://postgres:postgres@localhost:5432/intelli_credit"
 
-    openai_api_key: str = ""
+    groq_api_key: str = ""
     serpapi_api_key: str = ""
 
     # LangSmith Monitoring

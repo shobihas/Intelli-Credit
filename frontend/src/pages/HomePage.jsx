@@ -4,7 +4,7 @@ import { getCompanies } from '../services/api';
 import {
   Building2, ArrowRight, AlertTriangle, CheckCircle,
   Clock, TrendingUp, Shield, BarChart3, FileSearch,
-  Brain, Landmark, ChevronRight, Zap, Globe,
+  Brain, Landmark, ChevronRight, Zap, Globe, ShieldCheck, Lock,
 } from 'lucide-react';
 
 export default function HomePage() {
@@ -32,56 +32,61 @@ export default function HomePage() {
     <div>
       {/* Hero Section */}
       <section className="gradient-hero text-white py-20 px-4 relative overflow-hidden">
-        {/* Decorative bg elements */}
-        <div className="absolute inset-0 overflow-hidden pointer-events-none">
-          <div className="absolute -top-24 -right-24 w-96 h-96 bg-blue-500/10 rounded-full blur-3xl"></div>
-          <div className="absolute -bottom-32 -left-32 w-80 h-80 bg-blue-400/10 rounded-full blur-3xl"></div>
+        {/* Subtle structural accents — no glow orbs */}
+        <div className="absolute inset-0 pointer-events-none">
+          <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-accent-500/40 to-transparent"></div>
+          <div className="absolute top-0 right-0 w-[36rem] h-[36rem] -mr-48 -mt-48 border border-white/[0.04] rounded-full"></div>
+          <div className="absolute top-0 right-0 w-[26rem] h-[26rem] -mr-32 -mt-32 border border-white/[0.04] rounded-full"></div>
         </div>
         <div className="max-w-7xl mx-auto relative">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
             <div>
-              <div className="inline-flex items-center space-x-2 bg-blue-500/15 ring-1 ring-blue-500/30 rounded-full px-4 py-1.5 mb-6">
-                <Zap className="h-4 w-4 text-blue-300" />
-                <span className="text-sm font-medium text-blue-200">AI-Powered Credit Decisioning</span>
+              <div className="inline-flex items-center space-x-2 bg-white/5 ring-1 ring-white/10 rounded-full px-3.5 py-1.5 mb-6">
+                <ShieldCheck className="h-3.5 w-3.5 text-success-500" />
+                <span className="text-xs font-semibold tracking-wide text-navy-200 uppercase">Bank-Grade AI Credit Decisioning</span>
               </div>
-              <h1 className="text-4xl lg:text-5xl font-bold leading-tight mb-6">
+              <h1 className="text-4xl lg:text-5xl font-bold leading-[1.1] mb-6 tracking-tight">
                 Intelligent Corporate
-                <span className="bg-gradient-to-r from-blue-300 to-white bg-clip-text text-transparent"> Credit Analysis</span>
+                <span className="block text-accent-400">Credit Analysis</span>
               </h1>
-              <p className="text-lg text-navy-200 mb-8 leading-relaxed max-w-xl">
+              <p className="text-base text-navy-300 mb-8 leading-relaxed max-w-xl">
                 Automate Credit Appraisal Memos (CAM) for Indian mid-sized corporates.
                 Multi-source data ingestion, AI research, and ML-driven lending recommendations
                 — all compliant with RBI IRAC norms.
               </p>
-              <div className="flex flex-wrap gap-4">
+              <div className="flex flex-wrap gap-3">
                 <Link to="/new-company" className="btn-accent">
                   <span>Start New Analysis</span>
                   <ArrowRight className="ml-2 h-4 w-4" />
                 </Link>
-                <Link to="/analyzer" className="btn-secondary !bg-transparent !text-white !border-blue-400/30 hover:!bg-blue-500/10">
+                <Link to="/analyzer" className="btn-secondary !bg-white/5 !text-white !border-white/15 hover:!bg-white/10">
                   <span>View Dashboard</span>
                   <ChevronRight className="ml-1 h-4 w-4" />
                 </Link>
               </div>
+              <div className="trust-strip mt-8 !text-navy-400">
+                <Lock className="h-3 w-3" />
+                <span>Encrypted document handling · Audit-traced AI decisions · RBI IRAC aligned</span>
+              </div>
             </div>
-            <div className="hidden lg:grid grid-cols-2 gap-4">
+            <div className="hidden lg:grid grid-cols-2 gap-3">
               <FeatureCard
-                icon={<FileSearch className="h-6 w-6" />}
+                icon={<FileSearch className="h-5 w-5" />}
                 title="Data Ingestor"
                 desc="OCR + NLP extraction from Indian financial documents"
               />
               <FeatureCard
-                icon={<Globe className="h-6 w-6" />}
+                icon={<Globe className="h-5 w-5" />}
                 title="Research Agent"
                 desc="Web-scale intelligence from NCLT, SEBI, MCA sources"
               />
               <FeatureCard
-                icon={<Brain className="h-6 w-6" />}
+                icon={<Brain className="h-5 w-5" />}
                 title="Risk Engine"
                 desc="ML ensemble with SHAP explainability"
               />
               <FeatureCard
-                icon={<Landmark className="h-6 w-6" />}
+                icon={<Landmark className="h-5 w-5" />}
                 title="Indian Context"
                 desc="RBI norms, GST, CIBIL, Ind-AS compliant"
               />
@@ -98,30 +103,30 @@ export default function HomePage() {
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
             </div>
           ) : (
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               <StatCard
-                icon={<Building2 className="h-5 w-5 text-blue-600" />}
+                icon={<Building2 className="h-4.5 w-4.5" />}
                 label="Total Companies"
                 value={companies.length}
-                color="teal"
+                color="navy"
               />
               <StatCard
-                icon={<Clock className="h-5 w-5 text-amber-600" />}
+                icon={<Clock className="h-4.5 w-4.5" />}
                 label="Pending Analysis"
                 value={companies.filter((c) => !c.loan_amount_requested).length}
-                color="amber"
+                color="warning"
               />
               <StatCard
-                icon={<CheckCircle className="h-5 w-5 text-green-600" />}
+                icon={<CheckCircle className="h-4.5 w-4.5" />}
                 label="Completed"
                 value={companies.filter((c) => c.loan_amount_requested).length}
-                color="emerald"
+                color="success"
               />
               <StatCard
-                icon={<TrendingUp className="h-5 w-5 text-blue-600" />}
+                icon={<TrendingUp className="h-4.5 w-4.5" />}
                 label="Active Reviews"
                 value={companies.length}
-                color="cyan"
+                color="info"
               />
             </div>
           )}
@@ -174,13 +179,12 @@ export default function HomePage() {
       </section>
 
       {/* Three Pillars Section */}
-      <section className="bg-navy-900 text-white py-16 px-4 relative overflow-hidden">
-        <div className="absolute inset-0 overflow-hidden pointer-events-none">
-          <div className="absolute top-0 right-1/4 w-64 h-64 bg-blue-500/5 rounded-full blur-3xl"></div>
-        </div>
+      <section className="bg-navy-950 text-white py-16 px-4 relative overflow-hidden">
+        <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/10 to-transparent"></div>
         <div className="max-w-7xl mx-auto text-center mb-12 relative">
-          <h2 className="text-3xl font-bold mb-4">Three Pillars of Analysis</h2>
-          <p className="text-navy-300 max-w-2xl mx-auto">
+          <span className="eyebrow !text-accent-400">Platform Architecture</span>
+          <h2 className="text-3xl font-bold mt-2 mb-4 tracking-tight">Three Pillars of Analysis</h2>
+          <p className="text-navy-400 max-w-2xl mx-auto text-sm">
             Our platform combines three critical dimensions to deliver comprehensive
             credit assessments for Indian corporates.
           </p>
@@ -209,64 +213,65 @@ export default function HomePage() {
 
 function FeatureCard({ icon, title, desc }) {
   return (
-    <div className="bg-blue-500/10 backdrop-blur-sm rounded-xl p-5 border border-blue-500/20 hover:bg-blue-500/15 transition">
-      <div className="text-blue-300 mb-3">{icon}</div>
-      <h3 className="font-semibold text-sm mb-1">{title}</h3>
-      <p className="text-navy-300 text-xs leading-relaxed">{desc}</p>
+    <div className="bg-white/[0.04] rounded-xl p-5 border border-white/[0.08] hover:bg-white/[0.06] hover:border-white/[0.12] transition">
+      <div className="text-accent-400 mb-3">{icon}</div>
+      <h3 className="font-semibold text-sm mb-1 text-white">{title}</h3>
+      <p className="text-navy-400 text-xs leading-relaxed">{desc}</p>
     </div>
   );
 }
 
 function StatCard({ icon, label, value, color }) {
-  const bgMap = {
-    teal: 'bg-blue-50',
-    amber: 'bg-amber-50',
-    emerald: 'bg-green-50',
-    cyan: 'bg-blue-50',
+  const iconMap = {
+    navy: 'bg-navy-100 text-navy-700',
+    warning: 'bg-warning-50 text-warning-600',
+    success: 'bg-success-50 text-success-600',
+    info: 'bg-accent-50 text-accent-700',
   };
   return (
-    <div className={`${bgMap[color]} rounded-xl p-5 border border-navy-100`}>
+    <div className="stat-tile">
       <div className="flex items-center justify-between">
         <div>
-          <p className="text-xs font-medium text-navy-500 uppercase tracking-wider">{label}</p>
-          <p className="text-2xl font-bold text-navy-900 mt-1">{value}</p>
+          <p className="text-[11px] font-bold text-navy-400 uppercase tracking-wider">{label}</p>
+          <p className="text-2xl font-bold text-navy-900 mt-1 tabular-nums">{value}</p>
         </div>
-        <div className="p-2 bg-white rounded-lg shadow-sm">{icon}</div>
+        <div className={`p-2 rounded-lg ${iconMap[color]}`}>{icon}</div>
       </div>
     </div>
   );
 }
 
 function CompanyCard({ company }) {
+  const hasLoan = !!company.loan_amount_requested;
   return (
     <Link
       to={`/company/${company.id}`}
       className="card p-6 card-hover block group"
     >
       <div className="flex items-start justify-between">
-        <div className="flex items-center space-x-3">
-          <div className="p-2 bg-blue-50 rounded-lg">
-            <Building2 className="h-5 w-5 text-blue-600" />
+        <div className="flex items-center space-x-3 min-w-0">
+          <div className="p-2 bg-navy-50 rounded-lg flex-shrink-0">
+            <Building2 className="h-5 w-5 text-navy-700" />
           </div>
-          <div>
-            <h3 className="text-base font-semibold text-navy-900 group-hover:text-blue-700">
+          <div className="min-w-0">
+            <h3 className="text-base font-semibold text-navy-900 group-hover:text-accent-700 truncate">
               {company.name}
             </h3>
-            <p className="text-sm text-navy-500">
+            <p className="text-sm text-navy-500 truncate">
               {company.industry || 'Industry not specified'}
             </p>
           </div>
         </div>
-        <ArrowRight className="h-5 w-5 text-navy-300 group-hover:text-blue-600 transition" />
+        <ArrowRight className="h-4 w-4 text-navy-300 group-hover:text-accent-600 transition flex-shrink-0 mt-1" />
       </div>
       <div className="mt-4 pt-4 border-t border-navy-100 flex items-center justify-between text-sm">
-        <span className="font-medium text-navy-700">
-          {company.loan_amount_requested
+        <span className="font-semibold text-navy-800 tabular-nums">
+          {hasLoan
             ? `₹${Number(company.loan_amount_requested).toLocaleString('en-IN')}`
             : 'Loan TBD'}
         </span>
-        <span className="text-xs text-navy-400">
-          {new Date(company.created_at).toLocaleDateString('en-IN')}
+        <span className={`badge ${hasLoan ? 'badge-success' : 'badge-warning'}`}>
+          {hasLoan ? 'Assessed' : 'Pending'}
         </span>
       </div>
     </Link>
@@ -275,13 +280,13 @@ function CompanyCard({ company }) {
 
 function PillarCard({ number, title, items }) {
   return (
-    <div className="bg-navy-800/50 rounded-2xl p-8 border border-navy-700/30 hover:border-blue-500/40 transition">
-      <span className="text-blue-400 text-4xl font-bold opacity-40">{number}</span>
-      <h3 className="text-xl font-bold mt-2 mb-4">{title}</h3>
-      <ul className="space-y-2">
+    <div className="bg-white/[0.03] rounded-2xl p-8 border border-white/[0.08] hover:border-accent-500/30 hover:bg-white/[0.04] transition">
+      <span className="text-accent-500 text-3xl font-bold opacity-50 tabular-nums">{number}</span>
+      <h3 className="text-xl font-bold mt-2 mb-4 tracking-tight">{title}</h3>
+      <ul className="space-y-2.5">
         {items.map((item, i) => (
           <li key={i} className="flex items-start space-x-2 text-sm text-navy-300">
-            <CheckCircle className="h-4 w-4 text-blue-400 mt-0.5 flex-shrink-0" />
+            <CheckCircle className="h-4 w-4 text-accent-500 mt-0.5 flex-shrink-0" />
             <span>{item}</span>
           </li>
         ))}

@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { createCompany } from '../services/api';
 import {
   Building2, Save, AlertCircle, ChevronRight, ChevronLeft,
-  FileText, IndianRupee, Info, CheckCircle, User,
+  FileText, IndianRupee, Info, CheckCircle, User, ShieldCheck,
 } from 'lucide-react';
 
 const STEPS = [
@@ -113,13 +113,19 @@ export default function CompanyPage() {
       {/* Header */}
       <section className="bg-white border-b border-navy-100 py-8 px-4">
         <div className="max-w-6xl mx-auto">
-          <div className="flex items-center space-x-3">
-            <div className="p-2.5 bg-blue-50 rounded-xl">
-              <Building2 className="h-7 w-7 text-blue-600" />
+          <div className="flex items-center justify-between flex-wrap gap-4">
+            <div className="flex items-center space-x-3">
+              <div className="p-2.5 bg-navy-50 rounded-xl">
+                <Building2 className="h-6 w-6 text-navy-700" />
+              </div>
+              <div>
+                <h1 className="text-2xl font-bold text-navy-900 tracking-tight">New Credit Analysis</h1>
+                <p className="text-navy-500 text-sm mt-0.5">Complete the onboarding form to begin AI-powered credit assessment</p>
+              </div>
             </div>
-            <div>
-              <h1 className="text-2xl font-bold text-navy-900">New Credit Analysis</h1>
-              <p className="text-navy-500 text-sm mt-0.5">Complete the onboarding form to begin AI-powered credit assessment</p>
+            <div className="trust-strip">
+              <ShieldCheck className="h-3.5 w-3.5 text-success-600" />
+              <span>Data encrypted &amp; used only for this assessment</span>
             </div>
           </div>
         </div>
@@ -136,18 +142,18 @@ export default function CompanyPage() {
               <div key={step.key} className="flex items-center flex-1">
                 <button
                   onClick={() => { if (idx < currentStep) setCurrentStep(idx); }}
-                  className={`flex items-center space-x-2 px-3 py-2 rounded-lg transition text-sm font-medium ${
-                    isActive ? 'bg-blue-600 text-white' :
-                    isComplete ? 'bg-green-100 text-green-700 hover:bg-green-200' :
-                    'bg-gray-100 text-gray-400'
+                  className={`flex items-center space-x-2 px-3 py-2 rounded-lg transition-all duration-150 text-[13px] font-semibold ${
+                    isActive ? 'bg-navy-900 text-white shadow-xs' :
+                    isComplete ? 'bg-success-50 text-success-700 ring-1 ring-inset ring-success-200 hover:bg-success-100 cursor-pointer' :
+                    'bg-navy-50 text-navy-400'
                   }`}
                 >
-                  {isComplete ? <CheckCircle className="h-4 w-4" /> : <Icon className="h-4 w-4" />}
+                  {isComplete ? <CheckCircle className="h-3.5 w-3.5" /> : <Icon className="h-3.5 w-3.5" />}
                   <span className="hidden md:inline">{step.label}</span>
                   <span className="md:hidden">{idx + 1}</span>
                 </button>
                 {idx < STEPS.length - 1 && (
-                  <div className={`flex-1 h-0.5 mx-2 ${idx < currentStep ? 'bg-green-400' : 'bg-gray-200'}`} />
+                  <div className={`flex-1 h-0.5 mx-2 rounded-full transition-colors ${idx < currentStep ? 'bg-success-400' : 'bg-navy-100'}`} />
                 )}
               </div>
             );
@@ -179,9 +185,9 @@ export default function CompanyPage() {
                 <FormField label="PAN" name="pan" value={form.pan} onChange={handleChange} error={errors.pan} required placeholder="ABCDE1234F" hint="Permanent Account Number" />
                 <FormField label="GST Number" name="gst_number" value={form.gst_number} onChange={handleChange} error={errors.gst_number} placeholder="27ABCDE1234F1Z5" hint="15-digit GSTIN" />
               </div>
-              <div className="flex items-center space-x-2 p-3 bg-blue-50 border border-blue-200 rounded-lg">
-                <Info className="h-4 w-4 text-blue-600 flex-shrink-0" />
-                <p className="text-xs text-blue-700">These identifiers will be used to cross-reference with MCA, GST Portal, and CIBIL databases for automated verification.</p>
+              <div className="flex items-center space-x-2 p-3 bg-accent-50 border border-accent-200 rounded-lg">
+                <Info className="h-4 w-4 text-accent-700 flex-shrink-0" />
+                <p className="text-xs text-accent-800">These identifiers will be used to cross-reference with MCA, GST Portal, and CIBIL databases for automated verification.</p>
               </div>
             </div>
           </StepCard>
@@ -271,9 +277,9 @@ function StepCard({ title, subtitle, icon, children }) {
   return (
     <div className="card p-8">
       <div className="flex items-center space-x-3 pb-4 border-b border-navy-100 mb-6">
-        <div className="p-2 bg-blue-50 rounded-lg text-blue-600">{icon}</div>
+        <div className="p-2 bg-navy-50 rounded-lg text-navy-700">{icon}</div>
         <div>
-          <h2 className="text-lg font-bold text-navy-900">{title}</h2>
+          <h2 className="text-lg font-bold text-navy-900 tracking-tight">{title}</h2>
           <p className="text-xs text-navy-500">{subtitle}</p>
         </div>
       </div>
@@ -284,12 +290,12 @@ function StepCard({ title, subtitle, icon, children }) {
 
 function ReviewSection({ title, items }) {
   return (
-    <div className="bg-gray-50 rounded-lg p-4">
-      <h3 className="text-sm font-semibold text-navy-800 mb-3">{title}</h3>
+    <div className="card-flat p-4">
+      <h3 className="text-[13px] font-bold text-navy-800 mb-3 uppercase tracking-wide">{title}</h3>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
         {items.map((item) => (
           <div key={item.label} className="flex items-start">
-            <span className="text-xs text-gray-500 w-32 flex-shrink-0">{item.label}:</span>
+            <span className="text-xs text-navy-400 w-32 flex-shrink-0">{item.label}:</span>
             <span className="text-sm text-navy-900 font-medium">{item.value}</span>
           </div>
         ))}

@@ -13,20 +13,21 @@ body {
 }
 
 .gradient-bg {
-  background: linear-gradient(135deg, #0a1929 0%, #102a43 50%, #243b53 100%);
+  background: linear-gradient(180deg, #0a1929 0%, #0f2137 100%);
 }
 
 .gradient-hero {
-  background: linear-gradient(135deg, #0a1929 0%, #102a43 30%, #1d3a5c 70%, #243b53 100%);
+  background: linear-gradient(165deg, #0a1929 0%, #0f2137 55%, #14293f 100%);
 }
 
 .card-hover {
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .card-hover:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 20px 40px rgba(14, 37, 53, 0.15);
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px -6px rgba(16, 42, 67, 0.14), 0 4px 10px -4px rgba(16, 42, 67, 0.08);
+  border-color: #bcccdc;
 }
 
 .pulse-dot {
@@ -40,9 +41,9 @@ body {
 
 /* Professional form styling */
 .form-input {
-  @apply w-full rounded-lg border border-navy-200 bg-white px-5 py-3 text-base text-navy-900 
-         placeholder-navy-400 transition-all duration-200
-         focus:ring-2 focus:ring-blue-500 focus:border-transparent focus:outline-none;
+  @apply w-full rounded-lg border border-navy-200 bg-white px-4 py-2.5 text-sm text-navy-900
+         placeholder-navy-400 transition-all duration-150
+         focus:ring-2 focus:ring-accent-600/40 focus:border-accent-600 focus:outline-none;
 }
 
 .form-input:hover {
@@ -50,11 +51,15 @@ body {
 }
 
 .form-label {
-  @apply block text-sm font-semibold text-navy-800 mb-2;
+  @apply block text-[13px] font-semibold text-navy-800 mb-1.5 tracking-tight;
 }
 
 .form-required {
-  @apply text-red-500 ml-0.5;
+  @apply text-danger-500 ml-0.5;
+}
+
+.form-hint {
+  @apply text-navy-400 text-xs mt-1.5;
 }
 
 /* Section dividers */
@@ -62,39 +67,92 @@ body {
   @apply border-t border-navy-100 pt-6 mt-6;
 }
 
-/* Button styles */
+/* Button styles — restrained, high-contrast, enterprise weight */
 .btn-primary {
-  @apply inline-flex items-center justify-center px-6 py-3 bg-blue-600 text-white rounded-lg
-         font-semibold transition-all duration-200 hover:bg-blue-700 
-         focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2
-         disabled:opacity-50 disabled:cursor-not-allowed;
+  @apply inline-flex items-center justify-center px-5 py-2.5 bg-navy-900 text-white rounded-lg
+         text-sm font-semibold tracking-tight transition-all duration-150 hover:bg-navy-800
+         focus:outline-none focus:ring-2 focus:ring-navy-900/30 focus:ring-offset-2
+         disabled:opacity-50 disabled:cursor-not-allowed shadow-xs;
 }
 
 .btn-secondary {
-  @apply inline-flex items-center justify-center px-6 py-3 bg-white text-navy-900 rounded-lg
-         font-semibold border-2 border-navy-200 transition-all duration-200
+  @apply inline-flex items-center justify-center px-5 py-2.5 bg-white text-navy-800 rounded-lg
+         text-sm font-semibold tracking-tight border border-navy-200 transition-all duration-150
          hover:bg-navy-50 hover:border-navy-300
-         focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2;
+         focus:outline-none focus:ring-2 focus:ring-navy-900/20 focus:ring-offset-2
+         disabled:opacity-50 disabled:cursor-not-allowed;
 }
 
 .btn-accent {
-  @apply inline-flex items-center justify-center px-6 py-3 bg-blue-600 text-white rounded-lg
-         font-semibold transition-all duration-200 hover:bg-blue-700
-         focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2;
+  @apply inline-flex items-center justify-center px-5 py-2.5 bg-accent-700 text-white rounded-lg
+         text-sm font-semibold tracking-tight transition-all duration-150 hover:bg-accent-800
+         focus:outline-none focus:ring-2 focus:ring-accent-600/40 focus:ring-offset-2
+         disabled:opacity-50 disabled:cursor-not-allowed shadow-xs;
+}
+
+.btn-ghost {
+  @apply inline-flex items-center justify-center px-4 py-2 text-navy-500 rounded-lg
+         text-sm font-medium transition-all duration-150 hover:bg-navy-50 hover:text-navy-700
+         focus:outline-none focus:ring-2 focus:ring-navy-900/15;
 }
 
 /* Card variants */
 .card {
-  @apply bg-white rounded-xl border border-navy-100 shadow-sm;
+  @apply bg-white rounded-xl border border-navy-100 shadow-card;
 }
 
 .card-elevated {
-  @apply bg-white rounded-xl border border-navy-100 shadow-md;
+  @apply bg-white rounded-xl border border-navy-100 shadow-card-lg;
+}
+
+.card-flat {
+  @apply bg-navy-50/60 rounded-lg border border-navy-100;
+}
+
+/* Section label — small-caps eyebrow used above headings */
+.eyebrow {
+  @apply text-[11px] font-bold uppercase tracking-[0.08em] text-accent-700;
+}
+
+/* Status badges — one consistent visual language for decisions, flags, sentiment */
+.badge {
+  @apply inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold tracking-tight;
+}
+
+.badge-success { @apply bg-success-50 text-success-700 ring-1 ring-inset ring-success-200; }
+.badge-warning { @apply bg-warning-50 text-warning-700 ring-1 ring-inset ring-warning-200; }
+.badge-danger  { @apply bg-danger-50 text-danger-700 ring-1 ring-inset ring-danger-200; }
+.badge-info    { @apply bg-accent-50 text-accent-700 ring-1 ring-inset ring-accent-200; }
+.badge-neutral { @apply bg-navy-50 text-navy-600 ring-1 ring-inset ring-navy-200; }
+
+/* Stat tile — compact metric display used across dashboards */
+.stat-tile {
+  @apply bg-white rounded-xl border border-navy-100 shadow-card p-5;
+}
+
+/* Trust / security microcopy strip */
+.trust-strip {
+  @apply flex items-center gap-1.5 text-[11px] font-medium text-navy-400;
+}
+
+/* Data table */
+.table-clean {
+  @apply w-full text-sm border-collapse;
+}
+.table-clean th {
+  @apply text-left text-[11px] font-bold uppercase tracking-wider text-navy-400 border-b border-navy-100 pb-2.5 px-3;
+}
+.table-clean td {
+  @apply px-3 py-3 border-b border-navy-50 text-navy-800;
+}
+.table-clean tr:last-child td {
+  @apply border-b-0;
 }
 
 /* Scrollbar styling */
 ::-webkit-scrollbar {
   width: 6px;
+  height: 6px;
 }
 
 ::-webkit-scrollbar-track {

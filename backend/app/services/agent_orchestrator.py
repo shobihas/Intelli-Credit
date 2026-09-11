@@ -14,7 +14,7 @@ from typing import Dict, Any, List, Optional, TypedDict, Annotated
 from datetime import datetime
 import operator
 
-from langchain_openai import ChatOpenAI
+from langchain_groq import ChatGroq
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import StrOutputParser
 from langgraph.graph import StateGraph, END
@@ -53,10 +53,10 @@ class AgentState(TypedDict):
 
 
 def _get_llm():
-    return ChatOpenAI(
-        model="gpt-4o-mini",
+    return ChatGroq(
+        model="llama-3.1-8b-instant",
         temperature=0.1,
-        api_key=settings.openai_api_key,
+        api_key=settings.groq_api_key,
     )
 
 

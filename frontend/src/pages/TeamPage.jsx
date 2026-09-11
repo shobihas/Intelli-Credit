@@ -31,7 +31,7 @@ const TEAM_MEMBERS = [
     role: 'Document Analyst',
     category: 'analyzer',
     desc: 'OCR-powered document processing pipeline handling Hindi+English PDFs with confidence scoring and Indian document auto-detection.',
-    skills: ['PaddleOCR', 'PyMuPDF', 'GPT-4o-mini', 'Ind-AS'],
+    skills: ['PaddleOCR', 'PyMuPDF', 'Groq Llama 3.1', 'Ind-AS'],
     icon: Database,
   },
 ];

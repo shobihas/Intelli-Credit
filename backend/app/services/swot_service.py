@@ -8,7 +8,7 @@ import json
 import logging
 from typing import Dict, Any
 
-from langchain_openai import ChatOpenAI
+from langchain_groq import ChatGroq
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import StrOutputParser
 from sqlalchemy.orm import Session
@@ -27,10 +27,10 @@ class SWOTAnalysisService:
     """Generates AI-powered SWOT analysis triangulating multiple data sources."""
 
     def _get_llm(self):
-        return ChatOpenAI(
-            model="gpt-4o-mini",
+        return ChatGroq(
+            model="llama-3.1-8b-instant",
             temperature=0.2,
-            api_key=settings.openai_api_key,
+            api_key=settings.groq_api_key,
         )
 
     def generate_swot(self, company_id: str, db: Session) -> Dict[str, Any]:

@@ -1,0 +1,129 @@
+{
+  "dataset": {
+    "n_samples": 2000,
+    "n_numeric_features": 12,
+    "must_link_count": 1844,
+    "cannot_link_count": 156
+  },
+  "asc": {
+    "k": 7,
+    "lambda": 0.5,
+    "runtime_mean_s": 8.974781962333509,
+    "runtime_std_s": 0.38468603307840954,
+    "metrics": {
+      "silhouette": -0.0038991282290241707,
+      "calinski_harabasz": 35.0009440148271,
+      "davies_bouldin": 5.977536836788593,
+      "intra_inter_ratio": 1.9847328437069183,
+      "n_clusters": 7
+    },
+    "robustness": {
+      "silhouette_mean": 0.0015050376116116854,
+      "silhouette_std": 0.005709225247039092,
+      "silhouette_delta": 0.019861128393430877,
+      "intra_inter_mean": 1.8166251656170753,
+      "intra_inter_std": 0.1187805574275136,
+      "intra_inter_delta": 0.3988131543621358
+    },
+    "native_embedding_metrics_informational": {
+      "silhouette": 0.17436421721477197,
+      "calinski_harabasz": 273.41464438879257,
+      "davies_bouldin": 1.5012851189418945,
+      "intra_inter_ratio": 0.6633196550542467,
+      "n_clusters": 7
+    }
+  },
+  "our_model": {
+    "k": 5,
+    "alpha": 0.0,
+    "runtime_mean_s": 54.021868156334676,
+    "runtime_std_s": 0.018815662818614555,
+    "metrics": {
+      "silhouette": 0.10377978420662735,
+      "calinski_harabasz": 171.09859739100602,
+      "davies_bouldin": 2.505101545694706,
+      "intra_inter_ratio": 1.0217110559172395,
+      "n_clusters": 5
+    },
+    "robustness": {
+      "silhouette_mean": 0.06998281545679268,
+      "silhouette_std": 0.023297048514427644,
+      "silhouette_delta": 0.06062154580682085,
+      "intra_inter_mean": 1.2273892013313588,
+      "intra_inter_std": 0.145499794263406,
+      "intra_inter_delta": 0.3660953118127359
+    }
+  },
+  "comparison_table": [
+    {
+      "metric": "Silhouette Score",
+      "our_model": 0.10377978420662735,
+      "asc": -0.0038991282290241707,
+      "better_model": "Our Model",
+      "improvement_pct": 2761.6150613902787,
+      "higher_is_better": true
+    },
+    {
+      "metric": "Calinski-Harabasz Index",
+      "our_model": 171.09859739100602,
+      "asc": 35.0009440148271,
+      "better_model": "Our Model",
+      "improvement_pct": 388.83995048397907,
+      "higher_is_better": true
+    },
+    {
+      "metric": "Davies-Bouldin Index",
+      "our_model": 2.505101545694706,
+      "asc": 5.977536836788593,
+      "better_model": "Our Model",
+      "improvement_pct": 58.09140764675635,
+      "higher_is_better": false
+    },
+    {
+      "metric": "Intra/Inter Distance Ratio",
+      "our_model": 1.0217110559172395,
+      "asc": 1.9847328437069183,
+      "better_model": "Our Model",
+      "improvement_pct": 48.52148191345627,
+      "higher_is_better": false
+    },
+    {
+      "metric": "Runtime (seconds)",
+      "our_model": 54.021868156334676,
+      "asc": 8.974781962333509,
+      "better_model": "ASC",
+      "improvement_pct": 83.38676119759269,
+      "higher_is_better": false
+    },
+    {
+      "metric": "Robustness (Silhouette \u0394 across runs)",
+      "our_model": 0.06062154580682085,
+      "asc": 0.019861128393430877,
+      "better_model": "ASC",
+      "improvement_pct": 67.23750915768268,
+      "higher_is_better": false
+    },
+    {
+      "metric": "Robustness (Intra/Inter \u0394 across runs)",
+      "our_model": 0.3660953118127359,
+      "asc": 0.3988131543621358,
+      "better_model": "Our Model",
+      "improvement_pct": 8.203802254649556,
+      "higher_is_better": false
+    },
+    {
+      "metric": "Number of Clusters",
+      "our_model": 5,
+      "asc": 7,
+      "better_model": "N/A",
+      "improvement_pct": null,
+      "higher_is_better": null
+    }
+  ],
+  "metric_wins": {
+    "our_model": 5,
+    "asc": 2
+  },
+  "overall_winner": "Our Model",
+  "verdict": "Our Model outperforms ASC based on the evaluated metrics."
+}
