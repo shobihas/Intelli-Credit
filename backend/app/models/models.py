@@ -40,6 +40,18 @@ class LoanDecision(str, enum.Enum):
     REJECT = "reject"
 
 
+class UserRole(str, enum.Enum):
+    EMPLOYEE = "employee"
+    MANAGER = "manager"
+    TECH_SUPPORT = "tech_support"
+
+
+class RequestStatus(str, enum.Enum):
+    PENDING = "pending"
+    APPROVED = "approved"
+    REJECTED = "rejected"
+
+
 class Company(Base):
     __tablename__ = "companies"
 
@@ -235,3 +247,69 @@ class SWOTAnalysis(Base):
     created_at = Column(DateTime, default=datetime.utcnow)
 
     company = relationship("Company", back_populates="swot_analyses")
+
+
+class RegistrationRequest(Base):
+    """An employee's self-submitted request to join the platform, pending manager approval."""
+    __tablename__ = "registration_requests"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    full_name = Column(String(255), nullable=False)
+    email = Column(String(255), nullable=False, index=True)
+    phone = Column(String(20))
+    department = Column(String(150))
+    designation = Column(String(150))
+    employee_code = Column(String(50))
+    note = Column(Text)
+
+    status = Column(SQLEnum(RequestStatus), default=RequestStatus.PENDING, nullable=False)
+    reviewed_by = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=True)
+    review_note = Column(Text)
+    reviewed_at = Column(DateTime, nullable=True)
+
+    account_created = Column(Boolean, default=False)
+
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+    reviewer = relationship("User", foreign_keys=[reviewed_by])
+
+
+class User(Base):
+    """A login-capable account, provisioned by Tech Support after manager approval."""
+    __tablename__ = "users"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    full_name = Column(String(255), nullable=False)
+    email = Column(String(255), nullable=False, unique=True, index=True)
+    password_hash = Column(String(255), nullable=False)
+    role = Column(SQLEnum(UserRole), nullable=False, default=UserRole.EMPLOYEE)
+    department = Column(String(150))
+    designation = Column(String(150))
+    is_active = Column(Boolean, default=True)
+
+    manager_id = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=True)
+
+    registration_request_id = Column(UUID(as_uuid=True), ForeignKey("registration_requests.id"), nullable=True)
+
+    created_by = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    last_login_at = Column(DateTime, nullable=True)
+
+    manager = relationship("User", remote_side=[id], foreign_keys=[manager_id])
+
+
+class ActivityLog(Base):
+    """Audit trail of significant actions — logins, approvals, account changes."""
+    __tablename__ = "activity_logs"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    actor_id = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=True)
+    actor_name = Column(String(255))
+    actor_role = Column(String(50))
+    action = Column(String(100), nullable=False)
+    target_type = Column(String(50))
+    target_id = Column(UUID(as_uuid=True), nullable=True)
+    target_label = Column(String(255))
+    details = Column(Text)
+    created_at = Column(DateTime, default=datetime.utcnow)

@@ -23,6 +23,16 @@ class Settings(BaseSettings):
     upload_dir: str = "uploads"
     reports_dir: str = "reports"
 
+    # Auth
+    jwt_secret_key: str = "change-this-secret-in-production"
+    jwt_algorithm: str = "HS256"
+    jwt_expire_minutes: int = 480
+
+    # Bootstrap Tech Support account, created on first startup if no user exists
+    admin_email: str = "admin@intelli-credit.local"
+    admin_password: str = "ChangeMe123!"
+    admin_full_name: str = "System Administrator"
+
     class Config:
         env_file = ".env"
         env_file_encoding = "utf-8"

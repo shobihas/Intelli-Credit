@@ -264,3 +264,110 @@ class SWOTResponse(BaseModel):
 
     class Config:
         from_attributes = True
+
+
+# ─── Auth: Registration Requests ───
+
+class RegistrationRequestCreate(BaseModel):
+    full_name: str
+    email: str
+    phone: Optional[str] = None
+    department: Optional[str] = None
+    designation: Optional[str] = None
+    employee_code: Optional[str] = None
+    note: Optional[str] = None
+
+
+class RegistrationRequestResponse(BaseModel):
+    id: UUID
+    full_name: str
+    email: str
+    phone: Optional[str]
+    department: Optional[str]
+    designation: Optional[str]
+    employee_code: Optional[str]
+    note: Optional[str]
+    status: str
+    review_note: Optional[str]
+    reviewed_at: Optional[datetime]
+    account_created: bool
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
+class RegistrationDecision(BaseModel):
+    decision: str  # "approved" or "rejected"
+    review_note: Optional[str] = None
+
+
+# ─── Auth: Login ───
+
+class LoginRequest(BaseModel):
+    email: str
+    password: str
+
+
+class UserResponse(BaseModel):
+    id: UUID
+    full_name: str
+    email: str
+    role: str
+    department: Optional[str]
+    designation: Optional[str]
+    is_active: bool
+    manager_id: Optional[UUID]
+    manager_name: Optional[str] = None
+    created_at: datetime
+    last_login_at: Optional[datetime]
+
+    class Config:
+        from_attributes = True
+
+
+class TokenResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    user: UserResponse
+
+
+# ─── Auth: User / Account Management (Tech Support) ───
+
+class UserCreate(BaseModel):
+    full_name: str
+    email: str
+    password: str
+    role: str  # "employee" or "manager" or "tech_support"
+    department: Optional[str] = None
+    designation: Optional[str] = None
+    registration_request_id: Optional[UUID] = None
+    manager_id: Optional[UUID] = None
+
+
+class UserUpdate(BaseModel):
+    role: Optional[str] = None
+    is_active: Optional[bool] = None
+    department: Optional[str] = None
+    designation: Optional[str] = None
+    manager_id: Optional[UUID] = None
+
+
+class PasswordReset(BaseModel):
+    new_password: str
+
+
+# ─── Activity Log (Tech Support) ───
+
+class ActivityLogResponse(BaseModel):
+    id: UUID
+    actor_name: Optional[str]
+    actor_role: Optional[str]
+    action: str
+    target_type: Optional[str]
+    target_label: Optional[str]
+    details: Optional[str]
+    created_at: datetime
+
+    class Config:
+        from_attributes = True

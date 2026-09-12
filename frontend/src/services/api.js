@@ -1,6 +1,7 @@
 import axios from 'axios';
 
 const API_BASE = '/api';
+const TOKEN_KEY = 'intelli_credit_token';
 
 const api = axios.create({
   baseURL: API_BASE,
@@ -8,6 +9,55 @@ const api = axios.create({
     'Content-Type': 'application/json',
   },
 });
+
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem(TOKEN_KEY);
+  if (token) config.headers.Authorization = `Bearer ${token}`;
+  return config;
+});
+
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response?.status === 401) {
+      localStorage.removeItem(TOKEN_KEY);
+      localStorage.removeItem('intelli_credit_user');
+      if (!window.location.pathname.startsWith('/login')) {
+        window.location.href = '/login';
+      }
+    }
+    return Promise.reject(error);
+  }
+);
+
+// ─── Auth APIs ───
+
+export const login = (email, password) => api.post('/auth/login', { email, password });
+export const getMe = () => api.get('/auth/me');
+
+// ─── Manager: Registration Review ───
+
+export const getRegistrationRequests = (status) =>
+  api.get('/registration-requests', { params: status ? { status } : {} });
+export const getRegistrationRequest = (id) => api.get(`/registration-requests/${id}`);
+export const decideRegistrationRequest = (id, decision, reviewNote) =>
+  api.post(`/registration-requests/${id}/decision`, { decision, review_note: reviewNote });
+
+// ─── Manager: My Team ───
+
+export const getMyTeam = () => api.get('/my-team');
+
+// ─── Tech Support: User & Account Management ───
+
+export const getUsers = () => api.get('/users');
+export const createUser = (data) => api.post('/users', data);
+export const updateUser = (id, data) => api.patch(`/users/${id}`, data);
+export const resetUserPassword = (id, newPassword) =>
+  api.post(`/users/${id}/reset-password`, { new_password: newPassword });
+
+// ─── Tech Support: Activity Log ───
+
+export const getActivityLogs = (limit = 200) => api.get('/activity-logs', { params: { limit } });
 
 // ─── Company APIs ───
 

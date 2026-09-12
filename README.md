@@ -103,6 +103,11 @@ Create `backend/.env`:
 DATABASE_URL=postgresql://postgres:postgres@localhost:5432/intelli_credit
 GROQ_API_KEY=your-groq-api-key
 SERPAPI_API_KEY=your-serpapi-key
+
+# Auth
+JWT_SECRET_KEY=generate-a-long-random-string
+ADMIN_EMAIL=admin@intelli-credit.local
+ADMIN_PASSWORD=set-a-strong-password
 ```
 
 ### Option 1: Docker Compose (Recommended)
@@ -163,6 +168,23 @@ npm run dev
 | POST | `/api/calculate-risk-score` | ML credit risk scoring |
 | GET | `/api/generate-cam-report` | Generate & download CAM report |
 
+All endpoints above require a valid Bearer token (any authenticated Employee, Manager, or Tech Support account).
+
+### Auth & User Management
+
+| Method | Endpoint | Role | Description |
+|--------|----------|------|-------------|
+| POST | `/api/auth/login` | Public | Log in, returns a JWT |
+| GET | `/api/auth/me` | Any | Current user's profile |
+| GET | `/api/users` | Tech Support | List all accounts |
+| POST | `/api/users` | Tech Support | Create a login (role + password) |
+| PATCH | `/api/users/{id}` | Tech Support | Change role / active status |
+| POST | `/api/users/{id}/reset-password` | Tech Support | Reset a user's password |
+
+**Workflow:** there is no self-service sign-up — Tech Support creates every login directly (assigning role Employee or Manager) and can manage roles/credentials for any account afterward. On first startup, a bootstrap Tech Support account is created from `ADMIN_EMAIL`/`ADMIN_PASSWORD` — change its password immediately after logging in.
+
+The backend also still exposes a Manager-approval workflow for registration requests (`POST /api/auth/register`, `GET /api/registration-requests`, `POST /api/registration-requests/{id}/decision`) and its dashboard at `/manager` — it's just not linked from any public page, since Tech Support is the only supported way to add someone today.
+
 ## System Workflow
 
 1. **Document Upload** → Upload annual reports, financial statements, bank statements, GST returns
@@ -192,10 +214,13 @@ The best model is automatically selected based on AUC-ROC score.
 ```
 ├── backend/
 │   ├── app/
-│   │   ├── api/routes.py          # FastAPI endpoints
+│   │   ├── api/
+│   │   │   ├── routes.py          # FastAPI endpoints (auth-protected)
+│   │   │   └── auth_routes.py     # Registration, login, approval & account management
 │   │   ├── core/
 │   │   │   ├── config.py          # Settings & environment
-│   │   │   └── database.py        # PostgreSQL connection
+│   │   │   ├── database.py        # PostgreSQL connection
+│   │   │   └── security.py        # Password hashing & JWT auth
 │   │   ├── models/models.py       # SQLAlchemy ORM models
 │   │   ├── schemas/schemas.py     # Pydantic schemas
 │   │   ├── services/

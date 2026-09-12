@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.config import get_settings
+from app.core.security import get_current_user
 from app.models.models import (
     Company, Document, DocumentType, FinancialMetric,
     RiskFlag, ResearchFinding, PromoterAnalysis, RiskScore, SWOTAnalysis,
@@ -43,7 +44,7 @@ from app.services.swot_service import swot_analysis_service
 logger = logging.getLogger(__name__)
 settings = get_settings()
 
-router = APIRouter()
+router = APIRouter(dependencies=[Depends(get_current_user)])
 
 
 def _validate_uuid(value: str, field_name: str = "company_id") -> str:

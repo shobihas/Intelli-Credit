@@ -11,8 +11,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from app.core.config import get_settings, configure_langsmith
-from app.core.database import engine, Base
+from app.core.database import engine, Base, SessionLocal
+from app.core.security import hash_password
 from app.api.routes import router
+from app.api.auth_routes import router as auth_router
 
 # Configure LangSmith tracing early
 configure_langsmith()
@@ -45,7 +47,32 @@ app.add_middleware(
 )
 
 # Include API routes
+app.include_router(auth_router, prefix="/api")
 app.include_router(router, prefix="/api")
+
+
+def _seed_tech_support_account():
+    """Create a default Tech Support login on first startup, if no users exist yet."""
+    from app.models.models import User, UserRole
+
+    db = SessionLocal()
+    try:
+        if db.query(User).count() > 0:
+            return
+        admin = User(
+            full_name=settings.admin_full_name,
+            email=settings.admin_email,
+            password_hash=hash_password(settings.admin_password),
+            role=UserRole.TECH_SUPPORT,
+        )
+        db.add(admin)
+        db.commit()
+        logger.warning(
+            f"Bootstrap Tech Support account created — email: {settings.admin_email}, "
+            f"password: {settings.admin_password}. Change this password immediately."
+        )
+    finally:
+        db.close()
 
 
 @app.on_event("startup")
@@ -56,6 +83,9 @@ async def startup_event():
     # Create database tables
     Base.metadata.create_all(bind=engine)
     logger.info("Database tables created/verified.")
+
+    # Seed the first Tech Support account so someone can log in and provision others
+    _seed_tech_support_account()
 
     # Create required directories
     os.makedirs(settings.upload_dir, exist_ok=True)

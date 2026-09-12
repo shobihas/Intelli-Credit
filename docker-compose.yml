@@ -42,6 +42,9 @@ services:
     depends_on:
       backend:
         condition: service_started
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
 
 volumes:
   postgres_data:

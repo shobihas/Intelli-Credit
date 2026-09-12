@@ -66,7 +66,7 @@ export default function AnalyzerPage() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search by company name or industry..."
-                className="form-input pl-10 text-base py-3"
+                className="form-input !pl-10 text-base py-3"
               />
             </div>
             <div className="flex items-center space-x-2">
