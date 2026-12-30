@@ -311,11 +311,8 @@ Respond in JSON format: {{"summary": "...", "sentiment": "...", "relevance": 0.X
             }
         except Exception as e:
             logger.warning(f"Summarization failed: {e}")
-            return {
-                "summary": title or "No summary available",
-                "sentiment": "neutral",
-                "relevance": 0.5,
-            }
+            # Nobody checked that this page is about the company, so it is not kept
+            return {"summary": "", "sentiment": "neutral", "relevance": 0.0}
 
 
 research_intelligence_service = ResearchIntelligenceService()

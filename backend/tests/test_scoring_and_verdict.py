@@ -3,7 +3,7 @@ import pytest
 
 from app.ml.train_model import choose_reject_cutoff, evaluate_at
 from app.models.models import (
-    LoanDecision, PromoterAnalysis, ResearchFinding, RiskLevel, RiskScore,
+    FinancialMetric, LoanDecision, PromoterAnalysis, ResearchFinding, RiskLevel, RiskScore,
 )
 from app.services import agent_orchestrator as agents
 from app.services.risk_scoring_service import (
@@ -64,6 +64,13 @@ def test_unassessed_promoter_is_neutral_not_clean(db, company):
     assert five_cs["character"]["score"] == 5
 
 
+def test_missing_debt_ratio_is_not_read_as_debt_free(db, company):
+    db.add(FinancialMetric(company_id=company.id, revenue=100, debt_ratio=None))
+    db.commit()
+    features, sources = risk_scoring_service._build_feature_vector(company.id, db)
+    assert features["debt_ratio"] == 0.5 and "No data found" in sources["debt_ratio"]
+
+
 # ── One verdict ──
 
 def add_score(db, company, decision=LoanDecision.REJECT, level=RiskLevel.CRITICAL):
@@ -122,3 +129,16 @@ def test_whole_pipeline_scores_a_company_that_has_no_score(db, company, fake_llm
     assert result["errors"] == []
     assert result["risk_summary"]["credit_verdict"] == saved.decision.value
     assert result["risk_summary"]["ml_score"]["risk_level"] == saved.risk_level.value
+
+
+def test_failed_pipeline_is_not_reported_as_success(db, company, monkeypatch):
+    from fastapi import HTTPException
+    from app.api import routes
+    from app.schemas.schemas import ResearchRequest
+
+    monkeypatch.setattr(
+        routes.agent_orchestrator, "run_full_pipeline", lambda **kwargs: {"errors": ["bad key"]}
+    )
+    with pytest.raises(HTTPException) as error:
+        routes.run_agent_pipeline(ResearchRequest(company_id=company.id), db)
+    assert error.value.status_code == 502

@@ -364,7 +364,7 @@ ADDITIONAL FINANCIAL STATEMENT EXTRACTION:
                 data[field] = -value if sign else value
                 break
 
-        return data
+        return self._compute_ratios(data)
 
     def summarize_financials(self, data: Dict[str, Any]) -> str:
         """Generate a natural language summary of financial metrics with Indian context."""

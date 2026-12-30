@@ -93,3 +93,9 @@ def test_promoter_without_evidence_is_not_assessed(db, company, fake_llm, monkey
     assert saved.risk_level is None and saved.fraud_flag is False
     assert "No data found" in saved.background_summary
     assert len(llm.prompts) == calls
+
+
+def test_unchecked_page_is_not_saved_when_the_llm_fails(db, company, fake_llm, monkeypatch):
+    use_search(monkeypatch, [PAGE])
+    monkeypatch.setattr(research, "_llm", fake_llm("not json").runnable())
+    assert research.run_research(company.name, company.id, db)["status"] == "no_data"

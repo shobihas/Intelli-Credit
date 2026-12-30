@@ -719,11 +719,18 @@ def run_agent_pipeline(
         result = agent_orchestrator.run_full_pipeline(
             company_id=str(request.company_id), db=db
         )
+        if result.get("errors"):
+            raise HTTPException(
+                status_code=502,
+                detail="Agent pipeline did not finish. Check GROQ_API_KEY and the server logs.",
+            )
         return StatusResponse(
             status="success",
             message=f"Agent pipeline complete. {len(result.get('agent_logs', []))} agents executed.",
             data=result,
         )
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Agent pipeline failed: {e}")
         raise HTTPException(status_code=500, detail="Agent pipeline failed. Check server logs for details.")

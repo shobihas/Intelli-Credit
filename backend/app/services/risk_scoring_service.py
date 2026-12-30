@@ -254,7 +254,8 @@ class RiskScoringService:
         features = {
             "revenue": metrics.revenue or 0,
             "profit": metrics.profit_margin or 0,
-            "debt_ratio": metrics.debt_ratio or 0,
+            # Missing is not the same as debt-free: use the moderate default instead of 0
+            "debt_ratio": metrics.debt_ratio if metrics.debt_ratio is not None else 0.5,
             "current_ratio": metrics.current_ratio or 1,
             "gst_filings": gst_filings,
             "litigation_flag": litigation_flag,
@@ -270,7 +271,7 @@ class RiskScoringService:
         sources = {
             "revenue": f"From financial extraction (FY: {metrics.fiscal_year or 'N/A'})",
             "profit": f"Computed as net_profit/revenue from extracted data",
-            "debt_ratio": f"Computed as total_debt/total_assets from extracted data",
+            "debt_ratio": "Computed as total_debt/total_assets from extracted data" if metrics.debt_ratio is not None else "No data found: moderate default used",
             "current_ratio": f"Computed as current_assets/current_liabilities",
             "gst_filings": f"{'From GST return data' if gst_filings != 12 else 'Default (no GST data)'}",
             "litigation_flag": f"{'Active litigation found' if litigation_flag else 'No litigation evidence found (not proof of a clean record)'} from {len(flags)} risk flags + {len(research_findings)} research findings",

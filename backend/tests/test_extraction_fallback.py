@@ -13,3 +13,8 @@ from app.services.extraction_service import financial_extraction_service as serv
 ])
 def test_fallback_reads_values_without_inventing(text, field, expected):
     assert service._fallback_extraction(text).get(field) == expected
+
+
+def test_fallback_computes_ratios():
+    data = service._fallback_extraction("Total debt: 1,310.00\nTotal assets: 3,905.00")
+    assert data["debt_ratio"] == pytest.approx(0.3355, abs=0.0001)
