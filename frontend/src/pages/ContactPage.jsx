@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
-import { Mail, Phone, MapPin, Send, CheckCircle, Shield } from 'lucide-react';
+import { Mail, MapPin, Send, CheckCircle } from 'lucide-react';
+
+const CONTACT_EMAIL = 'crewx011@gmail.com';
 
 export default function ContactPage() {
   const [form, setForm] = useState({ name: '', email: '', subject: '', message: '' });
@@ -20,8 +22,10 @@ export default function ContactPage() {
     const errs = validate();
     setErrors(errs);
     if (Object.keys(errs).length === 0) {
-      // TODO: Wire to backend API endpoint when available (e.g., POST /api/contact)
-      console.info('Contact form submitted:', { name: form.name, email: form.email, subject: form.subject });
+      // There is no mail server, so open the visitor's own email app with the message filled in
+      const subject = encodeURIComponent(form.subject || 'Intelli-Credit');
+      const body = encodeURIComponent(`${form.message}\n\n${form.name}\n${form.email}`);
+      window.location.href = `mailto:${CONTACT_EMAIL}?subject=${subject}&body=${body}`;
       setSubmitted(true);
     }
   };
@@ -55,37 +59,13 @@ export default function ContactPage() {
                 <ContactInfo
                   icon={<Mail className="h-5 w-5" />}
                   title="Email"
-                  detail="crewx011@gmail.com"
-                />
-                <ContactInfo
-                  icon={<Phone className="h-5 w-5" />}
-                  title="Phone"
-                  detail="+91 90 XXXX XXXX"
+                  detail={CONTACT_EMAIL}
                 />
                 <ContactInfo
                   icon={<MapPin className="h-5 w-5" />}
                   title="Address"
                   detail="Coimbatore, Tamil Nadu, India"
                 />
-              </div>
-            </div>
-
-            {/* Office Hours */}
-            <div className="card p-6">
-              <h3 className="font-bold text-navy-900 mb-3">Support Hours</h3>
-              <div className="space-y-2 text-sm text-navy-600">
-                <div className="flex justify-between">
-                  <span>Monday — Friday</span>
-                  <span className="font-medium">9:00 AM — 6:00 PM IST</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Saturday</span>
-                  <span className="font-medium">10:00 AM — 2:00 PM IST</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Sunday</span>
-                  <span className="font-medium text-navy-400">Closed</span>
-                </div>
               </div>
             </div>
           </div>
@@ -97,9 +77,9 @@ export default function ContactPage() {
                 <div className="inline-flex items-center justify-center p-3 bg-emerald-50 rounded-full mb-4">
                   <CheckCircle className="h-10 w-10 text-emerald-500" />
                 </div>
-                <h3 className="text-2xl font-bold text-navy-900 mb-2">Message Sent!</h3>
+                <h3 className="text-2xl font-bold text-navy-900 mb-2">Check your email app</h3>
                 <p className="text-navy-500 mb-6">
-                  Thank you for reaching out. We'll get back to you within 24 hours.
+                  Your message is filled in there. Press send in your email app to finish. If nothing opened, write to {CONTACT_EMAIL}.
                 </p>
                 <button
                   onClick={() => {
@@ -108,7 +88,7 @@ export default function ContactPage() {
                   }}
                   className="btn-secondary text-sm"
                 >
-                  Send Another Message
+                  Write Another Message
                 </button>
               </div>
             ) : (
@@ -165,7 +145,7 @@ export default function ContactPage() {
                 <div className="flex justify-end pt-2">
                   <button type="submit" className="btn-primary">
                     <Send className="h-4 w-4 mr-2" />
-                    Send Message
+                    Open in Email App
                   </button>
                 </div>
               </form>

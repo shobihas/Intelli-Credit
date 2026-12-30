@@ -124,8 +124,8 @@ export default function CompanyPage() {
               </div>
             </div>
             <div className="trust-strip">
-              <ShieldCheck className="h-3.5 w-3.5 text-success-600" />
-              <span>Data encrypted &amp; used only for this assessment</span>
+              <Info className="h-3.5 w-3.5" />
+              <span>AI features send document text to Groq</span>
             </div>
           </div>
         </div>

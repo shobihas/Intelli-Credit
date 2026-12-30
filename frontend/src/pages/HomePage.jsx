@@ -30,7 +30,7 @@ function PublicHome() {
         <div className="max-w-5xl mx-auto relative text-center">
           <div className="inline-flex items-center space-x-2 bg-white/5 ring-1 ring-white/10 rounded-full px-3.5 py-1.5 mb-7">
             <ShieldCheck className="h-3.5 w-3.5 text-success-500" />
-            <span className="text-xs font-semibold tracking-wide text-navy-200 uppercase">Bank-Grade AI Credit Decisioning</span>
+            <span className="text-xs font-semibold tracking-wide text-navy-200 uppercase">AI-Assisted Credit Appraisal</span>
           </div>
           <h1 className="text-4xl lg:text-6xl font-bold leading-[1.08] mb-6 tracking-tight">
             Corporate credit decisions,
@@ -49,15 +49,15 @@ function PublicHome() {
           </div>
           <div className="trust-strip !text-navy-500 justify-center mt-9">
             <Lock className="h-3 w-3" />
-            <span>Encrypted document handling · Audit-traced AI decisions · RBI IRAC aligned</span>
+            <span>Role-based access · Activity log · Research linked to its sources</span>
           </div>
         </div>
       </section>
 
-      {/* Compliance Strip */}
+      {/* What it reads */}
       <section className="bg-white border-b border-navy-100 py-6 px-4">
         <div className="max-w-5xl mx-auto flex flex-wrap items-center justify-center gap-x-10 gap-y-3">
-          {['RBI IRAC Norms', 'GST (GSTR-1/2A/2B/3B)', 'CIBIL Commercial', 'Ind-AS Accounting', 'MCA / ROC Filings'].map((item) => (
+          {['Annual reports', 'GST returns', 'CIBIL reports', 'Bank statements', 'Amounts in lakhs and crores'].map((item) => (
             <span key={item} className="text-xs font-semibold text-navy-400 tracking-wide uppercase">{item}</span>
           ))}
         </div>
@@ -68,14 +68,14 @@ function PublicHome() {
         <div className="text-center mb-14">
           <span className="eyebrow">The Pipeline</span>
           <h2 className="text-3xl font-bold text-navy-900 mt-2 tracking-tight">From documents to a lending decision</h2>
-          <p className="text-navy-500 mt-3 max-w-xl mx-auto">Four automated stages turn raw financial paperwork into a defensible credit verdict.</p>
+          <p className="text-navy-500 mt-3 max-w-xl mx-auto">Four automated stages turn raw financial paperwork into an explained credit recommendation.</p>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-4 gap-6 relative">
           <div className="hidden md:block absolute top-9 left-[12%] right-[12%] h-px bg-navy-200"></div>
-          <StepCard step="01" icon={Upload} title="Ingest" desc="Upload annual reports, GST returns, CIBIL & bank statements — OCR handles scanned Hindi/English documents." />
-          <StepCard step="02" icon={Brain} title="Analyze" desc="LangGraph agents cross-verify financials, research promoters, and detect early warning signals." />
-          <StepCard step="03" icon={BarChart3} title="Score" desc="An ML ensemble predicts default risk with SHAP explainability across the Five Cs framework." />
-          <StepCard step="04" icon={FileDown} title="Decide" desc="A complete Credit Appraisal Memo — reasoning, terms, and recommendation — ready to present." />
+          <StepCard step="01" icon={Upload} title="Ingest" desc="Upload annual reports, GST returns, CIBIL & bank statements — with OCR for scanned Hindi/English pages." />
+          <StepCard step="02" icon={Brain} title="Analyze" desc="LangGraph agents review the financials, web research on promoters, and early warning signals." />
+          <StepCard step="03" icon={BarChart3} title="Score" desc="The best of three ML models, trained on synthetic data, estimates default risk. SHAP shows the reasons." />
+          <StepCard step="04" icon={FileDown} title="Decide" desc="A Credit Appraisal Memo in Word format, with the reasoning, terms, and recommendation." />
         </div>
       </section>
 
@@ -85,7 +85,7 @@ function PublicHome() {
           <div className="text-center mb-14">
             <span className="eyebrow">Role-Based Access</span>
             <h2 className="text-3xl font-bold text-navy-900 mt-2 tracking-tight">Built for every role on your team</h2>
-            <p className="text-navy-500 mt-3 max-w-xl mx-auto">Accounts are provisioned by Tech Support — access stays controlled and auditable.</p>
+            <p className="text-navy-500 mt-3 max-w-xl mx-auto">Accounts are provisioned by Tech Support — access depends on the role.</p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <RoleCard
@@ -123,14 +123,14 @@ function PublicHome() {
           <span className="eyebrow !text-accent-400">Platform Architecture</span>
           <h2 className="text-3xl font-bold mt-2 mb-4 tracking-tight">Three Pillars of Analysis</h2>
           <p className="text-navy-400 max-w-2xl mx-auto text-sm">
-            Our platform combines three critical dimensions to deliver comprehensive
-            credit assessments for Indian corporates.
+            Our platform combines three critical dimensions to assess
+            credit risk for Indian corporates.
           </p>
         </div>
         <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-8 relative">
-          <PillarCard number="01" title="Data Ingestor" items={['PDF/OCR Hindi+English extraction', 'GSTR, CIBIL, ITR parsing', 'Cross-source validation', 'Confidence scoring']} />
-          <PillarCard number="02" title="Research Agent" items={['LangChain-powered intelligence', 'NCLT, SEBI, IndianKanoon', 'Promoter background checks', 'Sector & reputation analysis']} />
-          <PillarCard number="03" title="Risk Engine" items={['Five Cs evaluation', 'ML ensemble (RF/LR/GBT)', 'SHAP explainability', 'RBI IRAC compliance']} />
+          <PillarCard number="01" title="Data Ingestor" items={['PDF/OCR Hindi+English extraction', 'Reads GST and CIBIL figures from documents', 'Cross-source validation', 'OCR confidence score']} />
+          <PillarCard number="02" title="Research Agent" items={['Web search summarised with LangChain', 'Searches for NCLT, SEBI and court cases', 'Web search on promoters', 'Sector & reputation analysis']} />
+          <PillarCard number="03" title="Risk Engine" items={['Five Cs evaluation', 'Best of three models (RF/LR/GBT)', 'SHAP explainability', 'Flags SMA/NPA status found in documents']} />
         </div>
       </section>
 

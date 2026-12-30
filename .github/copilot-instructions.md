@@ -6,7 +6,7 @@ AI-powered Corporate Credit Decisioning Engine for Indian mid-sized corporates. 
 ## Architecture
 - **Backend**: FastAPI + SQLAlchemy + PostgreSQL (Docker). Entry point: `backend/main.py`
 - **Frontend**: React 18 + Vite + Tailwind CSS + Recharts. Entry point: `frontend/src/App.jsx`
-- **AI/ML**: GPT-OSS 120B via Groq with LangChain, scikit-learn ensemble (RF/LR/GBT) with SHAP explainability
+- **AI/ML**: GPT-OSS 120B via Groq with LangChain, best of three scikit-learn models (RF/LR/GBT) with SHAP explainability
 - **Document Processing**: PyMuPDF (fitz) + PaddleOCR (Hindi + English)
 - **Web Research**: SerpAPI + BeautifulSoup
 - **Reports**: python-docx for CAM generation

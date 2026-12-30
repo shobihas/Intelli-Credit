@@ -30,7 +30,7 @@ LAYER 3 — THREE PILLARS (center, side by side):
     Box 3: "PromoterRiskService" — icons/labels: director-level web search, GPT-OSS 120B risk assessment, flags: bankruptcy, fraud, regulatory, criminal; risk_level classification output.
 
   PILLAR 3 — "Recommendation Engine":
-    Box 1: "RiskScoringService" — icons/labels: scikit-learn ML ensemble (Random Forest, Logistic Regression, Gradient Boosting), 12-feature vector (revenue, profit margin, debt ratio, current ratio, GST filings, litigation flags, sector growth, promoter risk, years in business, interest coverage, revenue growth, cash flow status), best model auto-selected by AUC-ROC, SHAP explainability (positive/negative factor breakdown), Five Cs evaluation (Character, Capacity, Capital, Collateral, Conditions), decision output: Approve / Reject / Conditional + loan limit + interest rate, reasoning narrative ("walk the judge through the logic").
+    Box 1: "RiskScoringService" — icons/labels: scikit-learn, best of three models (Random Forest, Logistic Regression, Gradient Boosting), 12-feature vector (revenue, profit margin, debt ratio, current ratio, GST filings, litigation flags, sector growth, promoter risk, years in business, interest coverage, revenue growth, cash flow status), best model auto-selected by AUC-ROC, SHAP explainability (positive/negative factor breakdown), Five Cs evaluation (Character, Capacity, Capital, Collateral, Conditions), decision output: Approve / Reject / Conditional + loan limit + interest rate, reasoning narrative ("walk the judge through the logic").
     Box 2: "CAMReportService" — icons/labels: python-docx .docx generation, sections: executive summary, company profile, financial analysis, research findings, promoter analysis, risk assessment, SHAP explanation, loan recommendation, terms & conditions.
 
 LAYER 4 — EXTERNAL SERVICES (bottom / right):
@@ -47,7 +47,7 @@ LAYER 5 — INFRASTRUCTURE:
 ADDITIONAL DETAILS:
   - Show data flow arrows with labels: "PDF/Scanned Docs" → Document Processor → "Extracted Text" → Financial Extraction → "Structured JSON" → Validation → "Risk Flags" → Risk Scoring → "ML Prediction + SHAP" → CAM Report → "Downloadable .docx".
   - Color-code the three pillars: Data Ingestor (blue/cyan), Research Agent (green/emerald), Recommendation Engine (orange/amber).
-  - Indian context badge/icon near relevant components showing: ₹ INR (lakhs/crores), FY April–March, GST (GSTR-1/2A/2B/3B), CIBIL, RBI IRAC norms, Ind-AS, MCA/ROC filings.
+  - Indian context badge/icon near relevant components showing: ₹ INR (lakhs/crores), FY April–March, GST (GSTR-1/2A/2B/3B), CIBIL, SMA/NPA status, Ind-AS, MCA/ROC filings.
   - Include a legend box explaining the color coding and arrow types.
   - Style: flat design, no 3D effects, sans-serif fonts (Inter or similar), high contrast for readability, suitable for printing on A3 paper or embedding in a presentation.
 ```

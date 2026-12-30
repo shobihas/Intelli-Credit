@@ -13,9 +13,9 @@ export default function AboutPage() {
         <div className="max-w-4xl mx-auto text-center">
           <h1 className="text-4xl font-bold mb-4">About Intelli-Credit</h1>
           <p className="text-lg text-navy-200 max-w-2xl mx-auto leading-relaxed">
-            An AI-powered Corporate Credit Decisioning Engine built for Indian mid-sized corporates.
-            We automate Credit Appraisal Memos by combining multi-source data ingestion,
-            web-scale research, and ML-based lending recommendations.
+            An AI-assisted corporate credit appraisal project built for Indian mid-sized corporates.
+            It drafts Credit Appraisal Memos by combining uploaded documents,
+            web search, and ML-based lending recommendations.
           </p>
         </div>
       </section>
@@ -26,21 +26,22 @@ export default function AboutPage() {
           <div>
             <span className="text-xs font-bold uppercase tracking-wider text-blue-600 mb-2 block">Our Mission</span>
             <h2 className="text-3xl font-bold text-navy-900 mb-4">
-              Transforming Corporate Credit Assessment in India
+              Making Corporate Credit Assessment Easier to Explain
             </h2>
             <p className="text-navy-600 leading-relaxed mb-6">
-              Traditional credit appraisal for Indian mid-sized corporates is manual, slow, and
-              prone to human bias. Intelli-Credit leverages cutting-edge AI to analyze financial
-              documents, conduct web-scale research across Indian regulatory databases, and
-              produce explainable ML-driven risk assessments — all within minutes.
+              Traditional credit appraisal for Indian mid-sized corporates takes a lot
+              of manual work. Intelli-Credit uses AI to read financial documents, search the web
+              for news, court cases and regulatory actions, and produce a risk score with its
+              reasons. The scoring model is trained on synthetic data, so it is a demonstration
+              and not a tool for real lending decisions.
             </p>
             <div className="space-y-3">
               {[
-                'RBI IRAC norms compliant risk classification',
-                'Hindi + English OCR for Indian financial documents',
-                'CIBIL Commercial score integration',
-                'GST reconciliation (GSTR-2A vs 3B)',
-                'SHAP-based explainable AI decisions',
+                'Flags SMA/NPA status stated in uploaded documents',
+                'Hindi + English OCR for scanned pages',
+                'Reads CIBIL scores from uploaded reports',
+                'Compares GSTR-2A and 3B tax credit figures',
+                'SHAP reasons for every risk score',
               ].map((item, i) => (
                 <div key={i} className="flex items-center space-x-3">
                   <CheckCircle className="h-5 w-5 text-emerald-500 flex-shrink-0" />
@@ -50,10 +51,10 @@ export default function AboutPage() {
             </div>
           </div>
           <div className="grid grid-cols-2 gap-4">
-            <InfoCard icon={<FileSearch />} title="Data Ingestor" desc="PyMuPDF + PaddleOCR for Indian PDFs with confidence scoring" />
-            <InfoCard icon={<Globe />} title="Research Agent" desc="LangChain-powered intelligence from NCLT, SEBI, MCA, IndianKanoon" />
-            <InfoCard icon={<Brain />} title="ML Engine" desc="scikit-learn ensemble (RF/LR/GBT) with SHAP explainability" />
-            <InfoCard icon={<Landmark />} title="CAM Generator" desc="Automated Credit Appraisal Memo with Five Cs reasoning" />
+            <InfoCard icon={<FileSearch />} title="Data Ingestor" desc="PyMuPDF for PDFs, with PaddleOCR for scanned pages" />
+            <InfoCard icon={<Globe />} title="Research Agent" desc="Web search for NCLT, SEBI, MCA and court results, summarised with LangChain" />
+            <InfoCard icon={<Brain />} title="ML Engine" desc="Best of three scikit-learn models (RF/LR/GBT) with SHAP explainability" />
+            <InfoCard icon={<Landmark />} title="CAM Generator" desc="Credit Appraisal Memo in Word format with Five Cs reasoning" />
           </div>
         </div>
       </section>
@@ -64,7 +65,7 @@ export default function AboutPage() {
           <div className="text-center mb-12">
             <h2 className="text-3xl font-bold mb-4">Technology Stack</h2>
             <p className="text-navy-300 max-w-xl mx-auto">
-              Built with modern, production-grade tools and frameworks
+              The main tools and frameworks used
             </p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -79,24 +80,24 @@ export default function AboutPage() {
       {/* Indian Context */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
         <div className="text-center mb-12">
-          <h2 className="text-3xl font-bold text-navy-900 mb-4">Indian Context Awareness</h2>
+          <h2 className="text-3xl font-bold text-navy-900 mb-4">Built for Indian Documents</h2>
           <p className="text-navy-500 max-w-2xl mx-auto">
-            Purpose-built for the Indian corporate credit landscape with deep understanding
-            of local regulations, accounting standards, and compliance frameworks.
+            What the app looks for in uploaded documents and web search results.
+            It does not check legal or regulatory compliance.
           </p>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <ContextCard
-            title="Regulatory Compliance"
-            items={['RBI IRAC NPA Classification (SMA-0/1/2)', 'SEBI Order Monitoring', 'MCA/ROC Filing Analysis', 'FEMA Compliance Checks']}
+            title="Regulatory Signals"
+            items={['SMA-0/1/2 and NPA status in documents', 'Web search for SEBI orders and RBI penalties', 'Web search for MCA/ROC defaults', 'Web search for NCLT and court cases']}
           />
           <ContextCard
             title="Financial Standards"
-            items={['Ind-AS Accounting (not US GAAP)', 'Amounts in ₹ Lakhs/Crores', 'FY April–March (e.g., FY 2024-25)', 'Tandon Committee Norms']}
+            items={['Reads Ind-AS format statements', 'Converts every amount to ₹ lakhs', 'Uses the latest financial year', 'Ratio checks based on Tandon Committee norms']}
           />
           <ContextCard
             title="Tax & GST"
-            items={['GSTR-1, 2A, 2B, 3B Reconciliation', 'Rule 36(4) ITC Validation', 'DGGI Investigation Monitoring', 'CGST Act Compliance']}
+            items={['GSTR-2A/2B vs 3B tax credit comparison', 'GST turnover vs reported revenue', 'Web search for GST notices and DGGI cases']}
           />
         </div>
       </section>
@@ -106,7 +107,7 @@ export default function AboutPage() {
         <div className="max-w-3xl mx-auto text-center">
           <h2 className="text-2xl font-bold text-navy-900 mb-4">Ready to Start?</h2>
           <p className="text-navy-600 mb-6">
-            Begin your first AI-powered credit analysis in minutes.
+            Add a company and upload its documents.
           </p>
           <Link to="/new-company" className="btn-primary">
             <span>Start New Analysis</span>

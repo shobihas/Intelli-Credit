@@ -6,7 +6,7 @@ const TEAM_MEMBERS = [
     name: 'CrewX',
     role: 'Full Stack Developer, Ai Architect Ai Engineer AI Security Engineer',
     category: 'developer',
-    desc: 'Architected the end-to-end platform — FastAPI backend, React frontend, Docker infrastructure, and CI/CD pipeline.',
+    desc: 'Built the platform: FastAPI backend, React frontend, and Docker setup.',
     skills: ['FastAPI', 'React', 'PostgreSQL', 'Docker'],
     icon: Code,
   },
@@ -14,7 +14,7 @@ const TEAM_MEMBERS = [
     name: 'AI Research Agent',
     role: 'Intelligence Analyst',
     category: 'analyzer',
-    desc: 'LangChain-powered autonomous research agent that gathers intelligence from NCLT, SEBI, MCA, IndianKanoon, and news sources.',
+    desc: 'Searches the web for news, court cases and regulatory actions (NCLT, SEBI, MCA), and summarises the results with links to their sources.',
     skills: ['LangChain', 'GPT-OSS 120B', 'SerpAPI', 'NLP'],
     icon: Globe,
   },
@@ -22,15 +22,15 @@ const TEAM_MEMBERS = [
     name: 'ML Risk Engine',
     role: 'Risk Scoring Analyst',
     category: 'analyzer',
-    desc: 'Ensemble ML model (Random Forest, Logistic Regression, GBT) with SHAP explainability for Five Cs credit evaluation.',
-    skills: ['scikit-learn', 'SHAP', 'Feature Engineering', 'RBI Norms'],
+    desc: 'Trains Random Forest, Logistic Regression and Gradient Boosting on synthetic data and uses the best one, with SHAP reasons for each score.',
+    skills: ['scikit-learn', 'SHAP', 'Feature Engineering', 'Five Cs'],
     icon: Brain,
   },
   {
     name: 'Data Ingestor',
     role: 'Document Analyst',
     category: 'analyzer',
-    desc: 'OCR-powered document processing pipeline handling Hindi+English PDFs with confidence scoring and Indian document auto-detection.',
+    desc: 'Reads PDFs, uses OCR for scanned Hindi and English pages, and detects the type of document.',
     skills: ['PaddleOCR', 'PyMuPDF', 'GPT-OSS 120B via Groq', 'Ind-AS'],
     icon: Database,
   },
@@ -47,8 +47,7 @@ export default function TeamPage() {
         <div className="max-w-4xl mx-auto text-center">
           <h1 className="text-4xl font-bold mb-4">Our Team</h1>
           <p className="text-lg text-navy-200 max-w-2xl mx-auto leading-relaxed">
-            A blend of human expertise and AI-powered agents working together
-            to deliver intelligent credit decisioning.
+            The people behind the project, and the AI parts it is made of.
           </p>
         </div>
       </section>
@@ -71,10 +70,10 @@ export default function TeamPage() {
       <section className="bg-navy-50 border-t border-navy-100 py-16 px-4">
         <div className="max-w-7xl mx-auto">
           <div className="mb-12">
-            <span className="text-xs font-bold uppercase tracking-wider text-blue-600 mb-2 block">AI Agents</span>
+            <span className="text-xs font-bold uppercase tracking-wider text-blue-600 mb-2 block">AI Modules</span>
             <h2 className="text-3xl font-bold text-navy-900">Analyzers</h2>
             <p className="text-navy-500 mt-2">
-              Autonomous AI agents that power the credit analysis pipeline
+              The main parts of the credit analysis pipeline
             </p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
@@ -91,10 +90,10 @@ export default function TeamPage() {
           <div className="inline-flex items-center justify-center p-3 bg-blue-50 rounded-xl mb-4">
             <Brain className="h-8 w-8 text-blue-600" />
           </div>
-          <h3 className="text-2xl font-bold text-navy-900 mb-2">AI Monitoring with LangSmith</h3>
+          <h3 className="text-2xl font-bold text-navy-900 mb-2">Optional AI Monitoring with LangSmith</h3>
           <p className="text-navy-500 max-w-xl mx-auto mb-6">
-            All AI agent workflows are monitored and traced via LangSmith for
-            full transparency, debugging, and performance optimization.
+            When a LangSmith key is added, the LangChain calls are traced there.
+            Without a key, tracing is off.
           </p>
           <div className="flex justify-center gap-4 flex-wrap">
             <div className="bg-navy-50 rounded-lg px-4 py-2 text-sm font-medium text-navy-700">
@@ -129,7 +128,7 @@ function TeamCard({ member, isAI = false }) {
             <h3 className="font-bold text-navy-900">{member.name}</h3>
             {isAI && (
               <span className="text-[10px] font-bold uppercase bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full">
-                AI Agent
+                AI Module
               </span>
             )}
           </div>

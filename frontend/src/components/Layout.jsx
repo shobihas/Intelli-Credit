@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
-  Home, PlusCircle, BarChart3, Users, Info, Mail, Menu, X, ShieldCheck, Lock,
+  Home, PlusCircle, BarChart3, Users, Info, Mail, Menu, X, ShieldCheck,
   ClipboardList, Settings, LogOut, UserCircle, LogIn,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -77,8 +77,7 @@ export default function Layout({ children }) {
           <span>Corporate Credit Decisioning Engine</span>
         </span>
         <span className="hidden sm:flex items-center gap-1.5">
-          <Lock className="h-3 w-3" />
-          <span>Encrypted &bull; RBI IRAC Compliant</span>
+          <span>Demo project &bull; Not for real lending decisions</span>
         </span>
       </div>
 

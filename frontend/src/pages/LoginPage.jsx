@@ -94,7 +94,7 @@ export default function LoginPage() {
 
         <div className="trust-strip !text-navy-500 justify-center mt-6">
           <Lock className="h-3 w-3" />
-          <span>Encrypted credentials · Role-based access control</span>
+          <span>Passwords stored as hashes · Role-based access control</span>
         </div>
       </div>
     </div>

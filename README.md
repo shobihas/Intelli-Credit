@@ -148,19 +148,19 @@ The backend also still exposes a Manager-approval workflow for registration requ
 ## System Workflow
 
 1. **Document Upload** → Upload annual reports, financial statements, bank statements, GST returns
-2. **Document Processing** → PyMuPDF text extraction + PaddleOCR for scanned documents
+2. **Document Processing** → PyMuPDF text extraction + PaddleOCR for scanned pages (not yet tested on real scans)
 3. **AI Financial Extraction** → GPT-OSS 120B via Groq extracts revenue, profit, assets, liabilities, ratios
 4. **Financial Validation** → Cross-verify data across sources, detect discrepancies
 5. **Research Intelligence** → Web search for litigation, regulatory issues, industry conditions
-6. **Promoter Risk Analysis** → Background checks on directors/promoters
-7. **ML Risk Scoring** → Random Forest/Gradient Boosting predicts probability of default
+6. **Promoter Risk Analysis** → Web search on directors/promoters
+7. **ML Risk Scoring** → The best of three models (currently logistic regression) predicts probability of default
 8. **SHAP Explainability** → Transparent explanations of risk factors
 9. **Decision Engine** → Approve/Reject/Conditional with loan limits and interest rates
 10. **CAM Report** → Professional Word document with complete credit analysis
 
 ## ML Model
 
-The credit risk model uses:
+Three models are trained and only the best one is used (currently logistic regression):
 - **Random Forest** classifier
 - **Gradient Boosting** classifier
 - **Logistic Regression** classifier

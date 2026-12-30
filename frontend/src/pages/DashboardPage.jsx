@@ -268,12 +268,12 @@ export default function DashboardPage() {
 
 // ─── AI Agents Tab ───
 const AGENT_DEFINITIONS = [
-  { key: 'documents', name: 'Document Agent', icon: FileText, color: 'blue', description: 'Verifies document completeness and quality for credit appraisal' },
+  { key: 'documents', name: 'Document Agent', icon: FileText, color: 'blue', description: 'Reviews document completeness and quality for credit appraisal' },
   { key: 'financials', name: 'Financial Agent', icon: TrendingUp, color: 'emerald', description: 'Analyzes financial health using Ind-AS, ratios, and Tandon Committee norms' },
   { key: 'research', name: 'Research Agent', icon: Search, color: 'purple', description: 'Synthesizes web intelligence — NCLT, SEBI, RBI, media, fraud signals' },
-  { key: 'promoters', name: 'Promoter Agent', icon: Users, color: 'amber', description: 'Verifies promoter backgrounds — bankruptcies, fraud, regulatory actions' },
+  { key: 'promoters', name: 'Promoter Agent', icon: Users, color: 'amber', description: 'Reviews web findings on promoters — bankruptcies, fraud, regulatory actions' },
   { key: 'warnings', name: 'Warning Agent', icon: AlertTriangle, color: 'orange', description: 'Detects early warning signals using RBI IRAC norms (SMA classification)' },
-  { key: 'risk', name: 'Risk Verdict Agent', icon: Shield, color: 'red', description: 'Delivers final credit verdict using Five Cs framework' },
+  { key: 'risk', name: 'Risk Verdict Agent', icon: Shield, color: 'red', description: 'Gives its own opinion using the Five Cs. The ML score sets the final decision' },
 ];
 
 function AgentsTab({ agentResults, agentLogs, onRunAll, onRunSingle, loadingAll, loadingSingle }) {
@@ -301,7 +301,7 @@ function AgentsTab({ agentResults, agentLogs, onRunAll, onRunSingle, loadingAll,
         <div className="flex items-center justify-between flex-wrap gap-4">
           <div>
             <h3 className="text-lg font-bold flex items-center tracking-tight"><Bot className="h-5 w-5 mr-2 text-accent-400" /> LangGraph Agent Pipeline</h3>
-            <p className="text-navy-400 mt-1 text-sm">6 specialized AI agents powered by GPT-OSS 120B via Groq + LangChain verify and analyze every aspect of the credit application</p>
+            <p className="text-navy-400 mt-1 text-sm">6 specialized AI agents powered by GPT-OSS 120B via Groq + LangChain review the credit application</p>
           </div>
           <button onClick={onRunAll} disabled={loadingAll}
             className="flex items-center space-x-2 px-5 py-2.5 bg-white text-navy-900 rounded-lg hover:bg-navy-100 disabled:opacity-50 transition text-sm font-semibold">
