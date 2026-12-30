@@ -58,7 +58,7 @@ export default function TeamPage() {
           <h2 className="text-3xl font-bold text-navy-900">Developers</h2>
           <p className="text-navy-500 mt-2">The engineers behind the platform</p>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 gap-8 max-w-2xl">
           {developers.map((member, i) => (
             <TeamCard key={i} member={member} />
           ))}
