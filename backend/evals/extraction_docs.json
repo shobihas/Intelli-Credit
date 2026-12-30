@@ -83,7 +83,8 @@
     "name": "cibil_with_npa_word",
     "text": "Consumer Credit Information - Malabar Exports\nCIBIL score is 781\nSuit filed: No. NPA history: Nil. Account status: Standard.\nNet worth certificate attached separately.",
     "truth": {
-      "cibil_score": 781
+      "cibil_score": 781,
+      "npa_classification": "standard"
     }
   },
   {

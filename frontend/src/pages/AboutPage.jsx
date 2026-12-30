@@ -70,7 +70,7 @@ export default function AboutPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             <TechCard icon={<Cpu />} category="Backend" items={['FastAPI', 'SQLAlchemy', 'PostgreSQL', 'Docker']} />
             <TechCard icon={<Layers />} category="Frontend" items={['React 18', 'Vite', 'Tailwind CSS', 'Recharts']} />
-            <TechCard icon={<Brain />} category="AI/ML" items={['Groq Llama 3.1', 'LangChain', 'CrewAI', 'scikit-learn']} />
+            <TechCard icon={<Brain />} category="AI/ML" items={['Groq GPT-OSS', 'LangChain', 'CrewAI', 'scikit-learn']} />
             <TechCard icon={<Database />} category="Processing" items={['PyMuPDF', 'PaddleOCR', 'SHAP', 'python-docx']} />
           </div>
         </div>

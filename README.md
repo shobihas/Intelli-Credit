@@ -42,7 +42,7 @@ LAYER 3 — THREE PILLARS (center, side by side):
 
   PILLAR 1 — "Data Ingestor":
     Box 1: "DocumentProcessor" — icons/labels: PyMuPDF (fitz) text extraction, PaddleOCR (Hindi + English bilingual), image preprocessing (contrast, sharpen, autocontrast), smart OCR detection (garbled text, image ratio, word density), Indian doc-type detection (GSTR, CIBIL, Annual Report, ITR, Bank Statement, MCA Filing), table extraction.
-    Box 2: "FinancialExtractionService" — icons/labels: Groq Llama 3.1 8B Instant via LangChain, document-type-aware prompts, 30+ Pydantic financial fields, Indian amount normalization (lakh/crore), ratio computation (DSCR, current ratio, debt-to-equity), extraction reasoning audit trail.
+    Box 2: "FinancialExtractionService" — icons/labels: Groq GPT-OSS 120B via LangChain, document-type-aware prompts, 30+ Pydantic financial fields, Indian amount normalization (lakh/crore), ratio computation (DSCR, current ratio, debt-to-equity), extraction reasoning audit trail.
     Box 3: "FinancialValidationService" — icons/labels: cross-source revenue/profit discrepancy check (15% threshold), balance sheet sanity (Assets ≥ Liabilities + Equity), ratio anomaly detection, GST reconciliation (GSTR-2A vs 3B ITC mismatch), CIBIL flag check (score < 650, DPD > 0, wilful defaulter), RBI SMA/NPA classification (SMA-0/1/2), auditor qualification flags, RBI prudential norms check. Output: RiskFlag objects with severity levels (low/medium/high/critical).
 
   PILLAR 2 — "Research Agent":
@@ -55,7 +55,7 @@ LAYER 3 — THREE PILLARS (center, side by side):
     Box 2: "CAMReportService" — icons/labels: python-docx .docx generation, sections: executive summary, company profile, financial analysis, research findings, promoter analysis, risk assessment, SHAP explanation, loan recommendation, terms & conditions.
 
 LAYER 4 — EXTERNAL SERVICES (bottom / right):
-  - "Groq Llama 3.1 8B Instant" cloud icon with LangChain connector.
+  - "Groq GPT-OSS 120B" cloud icon with LangChain connector.
   - "SerpAPI" cloud icon (Indian web search).
   - "PaddleOCR Engine" icon (Hindi + English).
   - "PostgreSQL" database cylinder.
@@ -80,7 +80,7 @@ ADDITIONAL DETAILS:
 | Frontend | React.js, Tailwind CSS, Recharts |
 | Backend | FastAPI (Python) |
 | Document Processing | PyMuPDF, PaddleOCR |
-| LLM | Groq (Llama 3.1 8B Instant) via LangChain |
+| LLM | Groq (GPT-OSS 120B) via LangChain |
 | Web Intelligence | SerpAPI, BeautifulSoup |
 | ML | Scikit-learn, SHAP |
 | Database | PostgreSQL |
@@ -103,6 +103,8 @@ Create `backend/.env`:
 DATABASE_URL=postgresql://postgres:postgres@localhost:5432/intelli_credit
 GROQ_API_KEY=your-groq-api-key
 SERPAPI_API_KEY=your-serpapi-key
+# Optional. Groq retires models, so change this if calls fail with "model does not exist"
+GROQ_MODEL=openai/gpt-oss-120b
 
 # Auth
 JWT_SECRET_KEY=generate-a-long-random-string
@@ -246,14 +248,16 @@ python -m evals.run_extraction_eval --mode regex    # offline fallback extractor
 python -m evals.run_extraction_eval --mode llm      # main LLM extractor, needs GROQ_API_KEY
 ```
 
-Fallback extractor (used when the LLM call fails), on made-up documents with hand-written answers:
+Results on 13 made-up documents with hand-written answers. "Fallback" is the offline extractor used when the LLM call fails. The 8 "dev" documents were used while fixing the fallback; the 5 "holdout" ones were written afterwards.
 
-| Documents | Before | After |
+| Extractor | Dev | Holdout |
 |---|---|---|
-| Used while fixing the patterns (8) | 16 of 31 fields, 1 invented | 31 of 31, 0 invented |
-| Written afterwards, not tuned on (5) | 8 of 17 fields | 14 of 17, 0 invented |
+| Fallback, before fixes | 16 of 32 fields | 8 of 17 |
+| Fallback, after fixes | 31 of 32 | 14 of 17 |
+| LLM, `openai/gpt-oss-20b` | 31 of 32 | 17 of 17 |
+| LLM, `openai/gpt-oss-120b` (default) | 32 of 32 | 17 of 17 |
 
-The LLM extractor has not been measured yet.
+Both LLMs also filled in one net profit that the document did not state, by calculating it from the profit margin. This is a small, clean test set: real scanned filings will be harder.
 
 ## Project Structure
 

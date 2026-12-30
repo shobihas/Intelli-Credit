@@ -19,7 +19,7 @@ from app.models.models import (
     Company, FinancialMetric, RiskFlag, ResearchFinding,
     PromoterAnalysis, RiskScore, SWOTAnalysis,
 )
-from app.services.evidence import sourced_only
+from app.services.evidence import amount_unit, sourced_only
 
 logger = logging.getLogger(__name__)
 settings = get_settings()
@@ -238,6 +238,7 @@ class CAMReportService:
 
         fin_fields = [
             ("Fiscal Year", m.fiscal_year or "N/A"),
+            ("Amounts Are In", amount_unit(m)),
             ("Revenue", f"₹{m.revenue:,.2f}" if m.revenue else "N/A"),
             ("Net Profit", f"₹{m.net_profit:,.2f}" if m.net_profit else "N/A"),
             ("Gross Profit", f"₹{m.gross_profit:,.2f}" if m.gross_profit else "N/A"),

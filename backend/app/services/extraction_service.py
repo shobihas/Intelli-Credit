@@ -9,16 +9,14 @@ import re
 import logging
 from typing import Optional, Dict, Any
 
-from langchain_groq import ChatGroq
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import PydanticOutputParser
 from pydantic import BaseModel, Field
 from typing import List
 
-from app.core.config import get_settings
+from app.core.llm import get_llm
 
 logger = logging.getLogger(__name__)
-settings = get_settings()
 
 
 class ExtractedFinancials(BaseModel):
@@ -65,11 +63,7 @@ class FinancialExtractionService:
     @property
     def llm(self):
         if self._llm is None:
-            self._llm = ChatGroq(
-                model="llama-3.1-8b-instant",
-                temperature=0,
-                api_key=settings.groq_api_key,
-            )
+            self._llm = get_llm(temperature=0)
         return self._llm
 
     def extract_financial_data(self, text: str, document_type: str = None) -> Dict[str, Any]:

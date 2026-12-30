@@ -69,16 +69,24 @@ def main():
 
     for split in ("dev", "holdout"):
         total = {"correct": 0, "wrong": 0, "missed": 0, "invented": 0}
-        print(f"\n[{split}]")
+        failed = 0
+        print(f"\n[{split}]", flush=True)
         for doc in (d for d in docs if d["split"] == split):
-            result = compare(doc["truth"], extract(doc["text"]))
+            try:
+                predicted = extract(doc["text"])
+            except RuntimeError as e:
+                failed += 1
+                print(f"  {doc['name']}: {e}")
+                continue
+            result = compare(doc["truth"], predicted)
             for key in total:
                 total[key] += result[key]
             for line in result["details"]:
                 print(f"  {doc['name']}: {line}")
         fields = total["correct"] + total["wrong"] + total["missed"]
         print(f"  {mode}: {total['correct']}/{fields} fields correct, {total['wrong']} wrong, "
-              f"{total['missed']} missed, {total['invented']} invented")
+              f"{total['missed']} missed, {total['invented']} invented"
+              + (f", {failed} documents failed and are not counted" if failed else ""), flush=True)
 
 
 if __name__ == "__main__":

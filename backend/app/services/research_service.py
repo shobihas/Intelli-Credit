@@ -13,11 +13,11 @@ from typing import List, Dict, Any, Optional
 
 import requests
 from bs4 import BeautifulSoup
-from langchain_groq import ChatGroq
 from langchain_core.prompts import ChatPromptTemplate
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
+from app.core.llm import get_llm
 from app.models.models import ResearchFinding
 from app.services.evidence import is_web_source
 
@@ -76,11 +76,7 @@ class ResearchIntelligenceService:
     @property
     def llm(self):
         if self._llm is None:
-            self._llm = ChatGroq(
-                model="llama-3.1-8b-instant",
-                temperature=0,
-                api_key=settings.groq_api_key,
-            )
+            self._llm = get_llm(temperature=0)
         return self._llm
 
     def run_research(

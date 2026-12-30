@@ -15,3 +15,16 @@ def is_web_source(url: Optional[str]) -> bool:
 def sourced_only(findings: Iterable) -> List:
     """Keep only findings that link to a web page."""
     return [f for f in findings if is_web_source(f.source_url)]
+
+
+def is_default(source: Optional[str]) -> bool:
+    """True if a feature's source note says its value was assumed, not read from a document."""
+    text = (source or "").lower()
+    return any(word in text for word in ("default", "assumed", "no data found"))
+
+
+def amount_unit(metric) -> str:
+    """The unit the document's amounts are in, for example "₹ lakhs"."""
+    raw = metric.raw_extraction if isinstance(metric.raw_extraction, dict) else {}
+    unit = raw.get("_amount_unit")
+    return f"₹ {unit}" if unit in ("lakhs", "crores") else "₹ (unit not stated in the document)"

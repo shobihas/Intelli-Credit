@@ -71,6 +71,24 @@ def test_missing_debt_ratio_is_not_read_as_debt_free(db, company):
     assert features["debt_ratio"] == 0.5 and "No data found" in sources["debt_ratio"]
 
 
+def test_narrative_gets_real_units_and_no_assumed_values(db, company, fake_llm, monkeypatch):
+    db.add(FinancialMetric(
+        company_id=company.id, revenue=4520.75, net_profit=268.4, profit_margin=0.0594,
+        raw_extraction={"_amount_unit": "lakhs"},
+    ))
+    db.commit()
+    llm = fake_llm("narrative")
+    monkeypatch.setattr(risk_scoring_service, "_llm", llm.runnable())
+    result = risk_scoring_service.calculate_risk_score(company.id, db)
+
+    context = llm.prompts[0]
+    assert "lakhs" in context and '"net_profit": 268.4' in context
+    assert '"net_profit_margin": "5.94%"' in context
+    assert '"current_ratio": "No data found' in context
+    factors = result["shap_explanation"]["positive_factors"] + result["shap_explanation"]["negative_factors"]
+    assert all("default: no data found" in f for f in factors if f.startswith("Current Ratio"))
+
+
 # ── One verdict ──
 
 def add_score(db, company, decision=LoanDecision.REJECT, level=RiskLevel.CRITICAL):

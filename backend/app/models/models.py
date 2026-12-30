@@ -145,6 +145,11 @@ class FinancialMetric(Base):
 
     company = relationship("Company", back_populates="financial_metrics")
 
+    @property
+    def amount_unit(self) -> str:
+        from app.services.evidence import amount_unit
+        return amount_unit(self)
+
 
 class RiskFlag(Base):
     __tablename__ = "risk_flags"

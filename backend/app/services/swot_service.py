@@ -8,31 +8,25 @@ import json
 import logging
 from typing import Dict, Any
 
-from langchain_groq import ChatGroq
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import StrOutputParser
 from sqlalchemy.orm import Session
 
-from app.core.config import get_settings
-from app.services.evidence import sourced_only
+from app.core.llm import get_llm
+from app.services.evidence import amount_unit, sourced_only
 from app.models.models import (
     Company, FinancialMetric, RiskFlag, ResearchFinding,
     PromoterAnalysis, RiskScore, SWOTAnalysis,
 )
 
 logger = logging.getLogger(__name__)
-settings = get_settings()
 
 
 class SWOTAnalysisService:
     """Generates AI-powered SWOT analysis triangulating multiple data sources."""
 
     def _get_llm(self):
-        return ChatGroq(
-            model="llama-3.1-8b-instant",
-            temperature=0.2,
-            api_key=settings.groq_api_key,
-        )
+        return get_llm(temperature=0.2)
 
     def generate_swot(self, company_id: str, db: Session) -> Dict[str, Any]:
         """Generate SWOT analysis from all available data sources."""
@@ -155,7 +149,7 @@ class SWOTAnalysisService:
         items = []
         for m in metrics[:3]:
             items.append(
-                f"FY {m.fiscal_year or 'N/A'}: Revenue=₹{m.revenue or 'N/A'}, "
+                f"FY {m.fiscal_year or 'N/A'} (amounts in {amount_unit(m)}): Revenue=₹{m.revenue or 'N/A'}, "
                 f"Profit=₹{m.net_profit or 'N/A'}, EBITDA=₹{m.ebitda or 'N/A'}, "
                 f"Debt Ratio={m.debt_ratio or 'N/A'}, Current Ratio={m.current_ratio or 'N/A'}, "
                 f"Interest Coverage={m.interest_coverage or 'N/A'}, "

@@ -8,16 +8,14 @@ import re
 import logging
 from typing import List, Dict, Any
 
-from langchain_groq import ChatGroq
 from langchain_core.prompts import ChatPromptTemplate
 from sqlalchemy.orm import Session
 
-from app.core.config import get_settings
+from app.core.llm import get_llm
 from app.models.models import PromoterAnalysis, RiskLevel, FinancialMetric
 from app.services.research_service import research_intelligence_service
 
 logger = logging.getLogger(__name__)
-settings = get_settings()
 
 
 class PromoterRiskService:
@@ -29,11 +27,7 @@ class PromoterRiskService:
     @property
     def llm(self):
         if self._llm is None:
-            self._llm = ChatGroq(
-                model="llama-3.1-8b-instant",
-                temperature=0,
-                api_key=settings.groq_api_key,
-            )
+            self._llm = get_llm(temperature=0)
         return self._llm
 
     def analyze_promoters(

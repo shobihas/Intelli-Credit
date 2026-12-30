@@ -13,7 +13,6 @@ from typing import Dict, Any, List, Optional
 import numpy as np
 import joblib
 import shap
-from langchain_groq import ChatGroq
 from langchain_core.prompts import ChatPromptTemplate
 from sqlalchemy.orm import Session
 
@@ -22,11 +21,10 @@ from app.models.models import (
     FinancialMetric, PromoterAnalysis, RiskFlag, Company, ResearchFinding,
 )
 from app.ml.train_model import MODEL_DIR, FEATURE_COLUMNS, train_models
-from app.core.config import get_settings
-from app.services.evidence import sourced_only
+from app.core.llm import get_llm
+from app.services.evidence import amount_unit, is_default, sourced_only
 
 logger = logging.getLogger(__name__)
-settings = get_settings()
 
 # Average promoter risk in the training data. Used when no promoter could be assessed,
 # so "no data" is neither rewarded as clean nor punished as risky.
@@ -58,11 +56,7 @@ class RiskScoringService:
     @property
     def llm(self):
         if self._llm is None:
-            self._llm = ChatGroq(
-                model="llama-3.1-8b-instant",
-                temperature=0.1,
-                api_key=settings.groq_api_key,
-            )
+            self._llm = get_llm(temperature=0.1)
         return self._llm
 
     def _ensure_model_loaded(self):
@@ -123,7 +117,7 @@ class RiskScoringService:
         probability_of_default = float(self.model.predict_proba(scaled)[0][1])
 
         # SHAP explanation
-        shap_result = self._explain_prediction(scaled, features)
+        shap_result = self._explain_prediction(scaled, features, feature_sources)
 
         # Determine risk level
         risk_level = self._determine_risk_level(probability_of_default)
@@ -270,17 +264,17 @@ class RiskScoringService:
         # Audit trail: document where each feature came from
         sources = {
             "revenue": f"From financial extraction (FY: {metrics.fiscal_year or 'N/A'})",
-            "profit": f"Computed as net_profit/revenue from extracted data",
+            "profit": "Computed as net_profit/revenue from extracted data" if metrics.profit_margin is not None else "No data found: default used",
             "debt_ratio": "Computed as total_debt/total_assets from extracted data" if metrics.debt_ratio is not None else "No data found: moderate default used",
-            "current_ratio": f"Computed as current_assets/current_liabilities",
+            "current_ratio": "Computed as current_assets/current_liabilities" if metrics.current_ratio else "No data found: default used",
             "gst_filings": f"{'From GST return data' if gst_filings != 12 else 'Default (no GST data)'}",
             "litigation_flag": f"{'Active litigation found' if litigation_flag else 'No litigation evidence found (not proof of a clean record)'} from {len(flags)} risk flags + {len(research_findings)} research findings",
             "sector_growth": f"Derived from {len(industry_findings)} industry research findings" if industry_findings else "Default (no industry data)",
             "promoter_risk_score": promoter_source,
             "years_in_business": f"Computed from incorporation date: {company.incorporation_date}" if company and company.incorporation_date else "Default (10 years)",
-            "interest_coverage": f"Computed as EBITDA/interest_expense",
+            "interest_coverage": "Computed as EBITDA/interest_expense" if metrics.interest_coverage else "No data found: default used",
             "revenue_growth": "Default (historical data not available)",
-            "cash_flow_positive": f"From cash flow from operations: ₹{metrics.cash_flow_operations:,.0f}" if metrics.cash_flow_operations else "Default",
+            "cash_flow_positive": f"From cash flow from operations: ₹{metrics.cash_flow_operations:,.0f}" if metrics.cash_flow_operations else "No data found: default used",
         }
 
         return features, sources
@@ -377,7 +371,8 @@ class RiskScoringService:
         return features, sources
 
     def _explain_prediction(
-        self, scaled_features: np.ndarray, raw_features: Dict[str, float]
+        self, scaled_features: np.ndarray, raw_features: Dict[str, float],
+        feature_sources: Optional[Dict[str, str]] = None,
     ) -> Dict[str, Any]:
         """Generate SHAP-based explanation for the prediction."""
         shap_values = self.explainer.shap_values(scaled_features)
@@ -426,14 +421,17 @@ class RiskScoringService:
         for feat, val in sorted_features:
             label = feature_labels.get(feat, feat)
             raw_val = raw_features.get(feat, 0)
+            shown = f"{raw_val:.2f}"
+            if is_default((feature_sources or {}).get(feat)):
+                shown += ", default: no data found"
 
             if val < -0.01:  # Reduces default probability (positive for creditworthiness)
                 positive_factors.append(
-                    f"{label} ({raw_val:.2f}) — reduces default risk by {abs(val):.3f}"
+                    f"{label} ({shown}) — reduces default risk by {abs(val):.3f}"
                 )
             elif val > 0.01:  # Increases default probability (negative for creditworthiness)
                 negative_factors.append(
-                    f"{label} ({raw_val:.2f}) — increases default risk by {val:.3f}"
+                    f"{label} ({shown}) — increases default risk by {val:.3f}"
                 )
 
         # Feature importance (absolute SHAP values)
@@ -635,6 +633,40 @@ class RiskScoringService:
         else:
             return "Weak"
 
+    @staticmethod
+    def _reported_financials(company_id: str, db: Session):
+        """Amounts exactly as extracted, with their unit, so the narrative can't guess either."""
+        metric = (
+            db.query(FinancialMetric)
+            .filter(FinancialMetric.company_id == company_id)
+            .order_by(FinancialMetric.created_at.desc())
+            .first()
+        )
+        if not metric:
+            return "No data found"
+        fields = ("revenue", "net_profit", "ebitda", "total_assets", "total_debt", "interest_expense")
+        amounts = {name: getattr(metric, name) for name in fields}
+        return {
+            "fiscal_year": metric.fiscal_year or "No data found",
+            "amounts_are_in": amount_unit(metric),
+            **{k: v if v is not None else "No data found" for k, v in amounts.items()},
+        }
+
+    @staticmethod
+    def _describe_inputs(features: Dict[str, float], sources: Dict[str, str]) -> Dict[str, Any]:
+        """Model inputs in readable form. Assumed values are shown as missing, not as facts."""
+        names = {"profit": "net_profit_margin"}
+        percentages = {"profit", "debt_ratio", "sector_growth", "revenue_growth"}
+        described = {}
+        for key, value in features.items():
+            if is_default(sources.get(key)):
+                described[names.get(key, key)] = "No data found (the model used a default)"
+            elif key in percentages:
+                described[names.get(key, key)] = f"{value:.2%}"
+            else:
+                described[names.get(key, key)] = round(value, 4) if isinstance(value, float) else value
+        return described
+
     def _generate_reasoning_narrative(
         self,
         company_id: str,
@@ -667,7 +699,8 @@ class RiskScoringService:
             "decision": decision["decision"].value,
             "loan_limit": decision["loan_limit"],
             "interest_rate": decision["interest_rate"],
-            "features": {k: round(v, 4) if isinstance(v, float) else v for k, v in features.items()},
+            "reported_financials": self._reported_financials(company_id, db),
+            "model_inputs": self._describe_inputs(features, feature_sources),
             "feature_sources": feature_sources,
             "top_positive_factors": shap_result["positive_factors"][:5],
             "top_negative_factors": shap_result["negative_factors"][:5],
@@ -720,7 +753,8 @@ Structure your narrative as:
 **9. Final Recommendation**
 - Clear decision with rationale, loan terms, and conditions/covenants if applicable
 
-Use Indian financial terminology. Reference RBI norms where relevant.
+Use Indian financial terminology. Do not quote norms, limits, benchmarks or publications that are not in the data given.
+Write amounts exactly as given, in the unit given.
 Be specific with numbers. Explain the reasoning chain, not just conclusions.
 
 Use only the data given. Where it is missing or marked as a default, write "No data found".

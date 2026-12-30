@@ -12,6 +12,8 @@ class Settings(BaseSettings):
     database_url: str = "postgresql://postgres:postgres@localhost:5432/intelli_credit"
 
     groq_api_key: str = ""
+    # Groq retires models over time. See https://console.groq.com/docs/models
+    groq_model: str = "openai/gpt-oss-120b"
     serpapi_api_key: str = ""
 
     # LangSmith Monitoring

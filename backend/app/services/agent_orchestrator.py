@@ -14,15 +14,14 @@ from typing import Dict, Any, List, Optional, TypedDict, Annotated
 from datetime import datetime
 import operator
 
-from langchain_groq import ChatGroq
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import StrOutputParser
 from langgraph.graph import StateGraph, END
 
 from sqlalchemy.orm import Session
 
-from app.core.config import get_settings
-from app.services.evidence import is_web_source
+from app.core.llm import get_llm
+from app.services.evidence import amount_unit, is_web_source
 from app.services.risk_scoring_service import risk_scoring_service
 from app.models.models import (
     Company, Document, FinancialMetric, ResearchFinding,
@@ -30,7 +29,6 @@ from app.models.models import (
 )
 
 logger = logging.getLogger(__name__)
-settings = get_settings()
 
 
 # ── State Definition ──
@@ -55,11 +53,7 @@ class AgentState(TypedDict):
 
 
 def _get_llm():
-    return ChatGroq(
-        model="llama-3.1-8b-instant",
-        temperature=0.1,
-        api_key=settings.groq_api_key,
-    )
+    return get_llm(temperature=0.1)
 
 
 # ── Agent Node: Document Verification ──
@@ -159,6 +153,7 @@ def financial_agent(state: AgentState, db: Session) -> dict:
     for m in metrics:
         fin_data.append({
             "fiscal_year": m.fiscal_year,
+            "amounts_are_in": amount_unit(m),
             "revenue": m.revenue,
             "net_profit": m.net_profit,
             "ebitda": m.ebitda,
@@ -177,7 +172,8 @@ def financial_agent(state: AgentState, db: Session) -> dict:
          "Analyze financial metrics using Ind-AS standards. Evaluate profitability, leverage, "
          "liquidity, and efficiency. Reference Tandon Committee norms for working capital, "
          "RBI guidelines for NPA classification (SMA-0: 1-30 DPD, SMA-1: 31-60, SMA-2: 61-90). "
-         "All amounts are in INR (₹), potentially in lakhs/crores."),
+         "Write amounts exactly as given, in the unit given. "
+         "Do not quote norms, limits, benchmarks or publications that are not in the data given."),
         ("human",
          "Company: {company_name} | Industry: {industry}\n"
          "Financial Data:\n{financials}\n\n"
