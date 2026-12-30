@@ -51,7 +51,7 @@ export default function AboutPage() {
           </div>
           <div className="grid grid-cols-2 gap-4">
             <InfoCard icon={<FileSearch />} title="Data Ingestor" desc="PyMuPDF + PaddleOCR for Indian PDFs with confidence scoring" />
-            <InfoCard icon={<Globe />} title="Research Agent" desc="CrewAI-powered intelligence from NCLT, SEBI, MCA, IndianKanoon" />
+            <InfoCard icon={<Globe />} title="Research Agent" desc="LangChain-powered intelligence from NCLT, SEBI, MCA, IndianKanoon" />
             <InfoCard icon={<Brain />} title="ML Engine" desc="scikit-learn ensemble (RF/LR/GBT) with SHAP explainability" />
             <InfoCard icon={<Landmark />} title="CAM Generator" desc="Automated Credit Appraisal Memo with Five Cs reasoning" />
           </div>
@@ -70,7 +70,7 @@ export default function AboutPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             <TechCard icon={<Cpu />} category="Backend" items={['FastAPI', 'SQLAlchemy', 'PostgreSQL', 'Docker']} />
             <TechCard icon={<Layers />} category="Frontend" items={['React 18', 'Vite', 'Tailwind CSS', 'Recharts']} />
-            <TechCard icon={<Brain />} category="AI/ML" items={['Groq GPT-OSS', 'LangChain', 'CrewAI', 'scikit-learn']} />
+            <TechCard icon={<Brain />} category="AI/ML" items={['GPT-OSS 120B via Groq', 'LangChain', 'LangGraph', 'scikit-learn']} />
             <TechCard icon={<Database />} category="Processing" items={['PyMuPDF', 'PaddleOCR', 'SHAP', 'python-docx']} />
           </div>
         </div>

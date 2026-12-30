@@ -1,0 +1,139 @@
+[
+  {
+    "split": "dev",
+    "name": "precot",
+    "company": "Precot Limited",
+    "url": "https://archives.nseindia.com/annual_reports/AR_24668_PRECOT_2023_2024_26072024144646.pdf",
+    "unit": "lakhs",
+    "answer_pages": [
+      98,
+      99,
+      101
+    ],
+    "truth": {
+      "revenue": 97775.6,
+      "net_profit": 1678.24,
+      "total_assets": 95411.01,
+      "total_debt": 36885.46,
+      "shareholders_equity": [
+        41821.36,
+        41821.26
+      ],
+      "interest_expense": 3935.46,
+      "current_assets": 42222.37,
+      "current_liabilities": 37298.56,
+      "cash_flow_operations": 12106.54
+    }
+  },
+  {
+    "split": "dev",
+    "name": "asianpaints",
+    "company": "Asian Paints Limited",
+    "url": "https://nsearchives.nseindia.com/annual_reports/AR_24066_ASIANPAINT_2023_2024_3105202418521.pdf",
+    "unit": "crores",
+    "answer_pages": [
+      209,
+      210,
+      212
+    ],
+    "truth": {
+      "revenue": 35494.73,
+      "net_profit": [
+        5557.69,
+        5460.23
+      ],
+      "ebitda": 8272.94,
+      "total_assets": 29924.09,
+      "total_debt": 1107.14,
+      "shareholders_equity": [
+        19423.68,
+        18728.3
+      ],
+      "interest_expense": 205.17,
+      "current_assets": 17537.06,
+      "current_liabilities": 8500.96,
+      "cash_flow_operations": 6103.6
+    }
+  },
+  {
+    "split": "dev",
+    "name": "swaraj",
+    "company": "Swaraj Suiting Limited",
+    "url": "https://archives.nseindia.com/annual_reports/SME_AR_26323_SWARAJ_2023_2024_16102024161855.pdf",
+    "unit": "lakhs",
+    "answer_pages": [
+      63,
+      64,
+      65
+    ],
+    "truth": {
+      "revenue": 31958.84,
+      "net_profit": [
+        1849.78,
+        1819.61
+      ],
+      "total_assets": 35621.35,
+      "total_debt": 17505.43,
+      "shareholders_equity": [
+        10697.85,
+        10259.21
+      ],
+      "interest_expense": 1323.64,
+      "current_assets": 16838.33,
+      "current_liabilities": 12915.05,
+      "cash_flow_operations": 4489.58
+    }
+  },
+  {
+    "split": "holdout",
+    "name": "shreekarni",
+    "company": "Shree Karni Fabcom Limited",
+    "url": "https://archives.nseindia.com/annual_reports/SME_AR_25895_SHREEKARNI_2023_2024_05092024193034.pdf",
+    "unit": "lakhs",
+    "answer_pages": [
+      119,
+      120,
+      121
+    ],
+    "truth": {
+      "revenue": 12716.87,
+      "net_profit": 1405.3,
+      "total_assets": 16396.92,
+      "total_debt": 7937.8,
+      "shareholders_equity": 6796.91,
+      "interest_expense": 378.86,
+      "current_assets": 10295.06,
+      "current_liabilities": 7240.53,
+      "cash_flow_operations": -746.45
+    }
+  },
+  {
+    "split": "dev",
+    "name": "infosys",
+    "company": "Infosys Limited",
+    "url": "https://nsearchives.nseindia.com/corporate/INFY_03062024153620_infosysar24.pdf",
+    "unit": "crores",
+    "answer_pages": [
+      271,
+      272,
+      273,
+      280
+    ],
+    "truth": {
+      "revenue": 153670,
+      "net_profit": [
+        26248,
+        26233
+      ],
+      "total_assets": 137814,
+      "shareholders_equity": [
+        88461,
+        88116
+      ],
+      "interest_expense": 470,
+      "current_liabilities": 38794,
+      "cash_flow_operations": 25210,
+      "current_assets": 89432
+    }
+  }
+]

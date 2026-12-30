@@ -2,6 +2,15 @@
 
 A full-stack AI platform that automates corporate credit appraisal and generates professional Credit Appraisal Memo (CAM) reports for loan decisioning.
 
+## Screenshots
+
+The company shown is made up.
+
+| | |
+|---|---|
+| ![Risk score with the reasons for and against](docs/screenshots/risk-score.png) | ![Figures read from the uploaded PDF, in lakhs](docs/screenshots/financials.png) |
+| ![Research findings with links to their sources](docs/screenshots/research.png) | ![The six LangGraph agents](docs/screenshots/ai-agents.png) |
+
 ## Architecture
 
 ```
@@ -9,7 +18,7 @@ User → React Dashboard → FastAPI Backend → PostgreSQL
                               ↓
          ┌──────────────────────────────────────┐
          │  Document Processing (PyMuPDF + OCR) │
-         │  LLM Extraction (GPT + LangChain)    │
+         │  LLM Extraction (GPT-OSS 120B, Groq) │
          │  Financial Validation Engine          │
          │  Web Intelligence (SerpAPI + BS4)     │
          │  Promoter Risk Analysis               │
@@ -19,59 +28,7 @@ User → React Dashboard → FastAPI Backend → PostgreSQL
          └──────────────────────────────────────┘
 ```
 
-### System Architecture Diagram — Image Generation Prompt
-
-> **Use the prompt below with any AI image generator (Midjourney, DALL·E, Figma AI, Excalidraw AI, etc.) to produce a professional system architecture diagram for Intelli-Credit.**
-
-```text
-Create a detailed, professional system architecture diagram for "Intelli-Credit — AI-Powered Corporate Credit Decisioning Platform". Use a clean, modern tech blueprint style with a dark navy (#0f172a) or white background, neon-accent connecting lines, and clearly labeled component boxes with rounded corners and subtle drop shadows. Use a left-to-right or top-to-bottom data flow layout.
-
-LAYER 1 — CLIENT LAYER (top / left):
-- "React 18 + Vite + Tailwind CSS" frontend box.
-  - Sub-components inside: HomePage (Company Listing), CompanyPage (New Company Form), DashboardPage (Analysis Dashboard with Recharts charts), AnalyzerPage, AboutPage, TeamPage, ContactPage.
-  - Arrow labeled "REST API (Axios)" pointing to the backend.
-
-LAYER 2 — API GATEWAY (middle):
-- "FastAPI Backend" large box (Python).
-  - Show "routes.py" as the single entry router.
-  - Inside list key endpoints vertically: POST /upload-documents, POST /extract-financial-data, POST /run-research-agent, POST /run-crew-research, POST /run-promoter-analysis, POST /detect-early-warning, POST /calculate-risk-score, GET /generate-cam-report, GET /dashboard-summary.
-  - Arrow down to "PostgreSQL 14+" database cylinder, labeled "SQLAlchemy ORM".
-  - Database tables listed on/next to the cylinder: Company, Document, FinancialMetric, RiskFlag, ResearchFinding, PromoterAnalysis, RiskScore.
-
-LAYER 3 — THREE PILLARS (center, side by side):
-
-  PILLAR 1 — "Data Ingestor":
-    Box 1: "DocumentProcessor" — icons/labels: PyMuPDF (fitz) text extraction, PaddleOCR (Hindi + English bilingual), image preprocessing (contrast, sharpen, autocontrast), smart OCR detection (garbled text, image ratio, word density), Indian doc-type detection (GSTR, CIBIL, Annual Report, ITR, Bank Statement, MCA Filing), table extraction.
-    Box 2: "FinancialExtractionService" — icons/labels: Groq GPT-OSS 120B via LangChain, document-type-aware prompts, 30+ Pydantic financial fields, Indian amount normalization (lakh/crore), ratio computation (DSCR, current ratio, debt-to-equity), extraction reasoning audit trail.
-    Box 3: "FinancialValidationService" — icons/labels: cross-source revenue/profit discrepancy check (15% threshold), balance sheet sanity (Assets ≥ Liabilities + Equity), ratio anomaly detection, GST reconciliation (GSTR-2A vs 3B ITC mismatch), CIBIL flag check (score < 650, DPD > 0, wilful defaulter), RBI SMA/NPA classification (SMA-0/1/2), auditor qualification flags, RBI prudential norms check. Output: RiskFlag objects with severity levels (low/medium/high/critical).
-
-  PILLAR 2 — "Research Agent":
-    Box 1: "ResearchIntelligenceService" — icons/labels: SerpAPI (gl=in, hl=en India-focused), BeautifulSoup web scraping (10KB page limit), GPT sentiment + relevance scoring (0.0–1.0 scale), query categories: litigation, regulatory, GST compliance, NPA/default, environmental.
-    Box 2: "CrewAIResearchService" — icons/labels: LangChain multi-chain orchestration, 3 specialized analyst agents (News Analyst → ET, Moneycontrol, Business Standard; Regulatory Analyst → SEBI, RBI, NCLT, DRT; Sector Analyst → industry outlook, commodity/macro impact), Synthesis chain → Five Cs credit risk mapping.
-    Box 3: "PromoterRiskService" — icons/labels: director-level web search, GPT risk assessment, flags: bankruptcy, fraud, regulatory, criminal; risk_level classification output.
-
-  PILLAR 3 — "Recommendation Engine":
-    Box 1: "RiskScoringService" — icons/labels: scikit-learn ML ensemble (Random Forest, Logistic Regression, Gradient Boosting), 12-feature vector (revenue, profit margin, debt ratio, current ratio, GST filings, litigation flags, sector growth, promoter risk, years in business, interest coverage, revenue growth, cash flow status), best model auto-selected by AUC-ROC, SHAP explainability (positive/negative factor breakdown), Five Cs evaluation (Character, Capacity, Capital, Collateral, Conditions), decision output: Approve / Reject / Conditional + loan limit + interest rate, reasoning narrative ("walk the judge through the logic").
-    Box 2: "CAMReportService" — icons/labels: python-docx .docx generation, sections: executive summary, company profile, financial analysis, research findings, promoter analysis, risk assessment, SHAP explanation, loan recommendation, terms & conditions.
-
-LAYER 4 — EXTERNAL SERVICES (bottom / right):
-  - "Groq GPT-OSS 120B" cloud icon with LangChain connector.
-  - "SerpAPI" cloud icon (Indian web search).
-  - "PaddleOCR Engine" icon (Hindi + English).
-  - "PostgreSQL" database cylinder.
-
-LAYER 5 — INFRASTRUCTURE:
-  - "Docker Compose" wrapping the entire stack.
-  - Container boxes: frontend (port 3000), backend (port 8000), postgres (port 5432).
-  - Arrows showing container networking.
-
-ADDITIONAL DETAILS:
-  - Show data flow arrows with labels: "PDF/Scanned Docs" → Document Processor → "Extracted Text" → Financial Extraction → "Structured JSON" → Validation → "Risk Flags" → Risk Scoring → "ML Prediction + SHAP" → CAM Report → "Downloadable .docx".
-  - Color-code the three pillars: Data Ingestor (blue/cyan), Research Agent (green/emerald), Recommendation Engine (orange/amber).
-  - Indian context badge/icon near relevant components showing: ₹ INR (lakhs/crores), FY April–March, GST (GSTR-1/2A/2B/3B), CIBIL, RBI IRAC norms, Ind-AS, MCA/ROC filings.
-  - Include a legend box explaining the color coding and arrow types.
-  - Style: flat design, no 3D effects, sans-serif fonts (Inter or similar), high contrast for readability, suitable for printing on A3 paper or embedding in a presentation.
-```
+A detailed prompt for generating an architecture diagram image is in [docs/architecture-diagram-prompt.md](docs/architecture-diagram-prompt.md).
 
 ## Tech Stack
 
@@ -80,8 +37,8 @@ ADDITIONAL DETAILS:
 | Frontend | React.js, Tailwind CSS, Recharts |
 | Backend | FastAPI (Python) |
 | Document Processing | PyMuPDF, PaddleOCR |
-| LLM | Groq (GPT-OSS 120B) via LangChain |
-| Web Intelligence | SerpAPI, BeautifulSoup |
+| LLM | GPT-OSS 120B via Groq, with LangChain and LangGraph |
+| Web Intelligence | SerpAPI (or DuckDuckGo without a key), BeautifulSoup |
 | ML | Scikit-learn, SHAP |
 | Database | PostgreSQL |
 | Reports | python-docx |
@@ -102,6 +59,7 @@ Create `backend/.env`:
 ```env
 DATABASE_URL=postgresql://postgres:postgres@localhost:5432/intelli_credit
 GROQ_API_KEY=your-groq-api-key
+# Optional. Without it, web search uses DuckDuckGo
 SERPAPI_API_KEY=your-serpapi-key
 # Optional. Groq retires models, so change this if calls fail with "model does not exist"
 GROQ_MODEL=openai/gpt-oss-120b
@@ -191,7 +149,7 @@ The backend also still exposes a Manager-approval workflow for registration requ
 
 1. **Document Upload** → Upload annual reports, financial statements, bank statements, GST returns
 2. **Document Processing** → PyMuPDF text extraction + PaddleOCR for scanned documents
-3. **AI Financial Extraction** → GPT extracts revenue, profit, assets, liabilities, ratios
+3. **AI Financial Extraction** → GPT-OSS 120B via Groq extracts revenue, profit, assets, liabilities, ratios
 4. **Financial Validation** → Cross-verify data across sources, detect discrepancies
 5. **Research Intelligence** → Web search for litigation, regulatory issues, industry conditions
 6. **Promoter Risk Analysis** → Background checks on directors/promoters
@@ -219,18 +177,29 @@ Only about 8% of companies in the data default, so a model can be 92% accurate a
 
 Logistic regression on the 400-company test split (31 defaulters), AUC 0.81:
 
-| | Default 50% cutoff | Tuned 8% cutoff |
+| | Default 50% cutoff | Tuned 8.5% cutoff |
 |---|---|---|
-| Defaulters caught (recall) | 0 of 31 (0%) | 21 of 31 (68%) |
-| Good loans rejected | 2 of 369 | 96 of 369 |
-| Precision | 0% | 18% |
-| Accuracy | 92% | 74% |
+| Defaulters caught (recall) | 0 of 31 (0%) | 20 of 31 (65%) |
+| Good loans rejected | 3 of 369 | 86 of 369 |
+| Precision | 0% | 19% |
+| Accuracy | 92% | 76% |
 
-The app used to reject only at 60% risk or more, which this model never reached (its highest test prediction was 55%). Most rejections at the new cutoff are good loans, so a person should review them. Full figures are in `backend/app/ml/plots/model_metrics.json`.
+The app used to reject only at 60% risk or more, which the model almost never reaches. Most rejections at the new cutoff are good loans, so a person should review them. Full figures are in `backend/app/ml/plots/model_metrics.json`.
+
+### One unit for every amount
+
+Indian documents state amounts in rupees, thousands, lakhs, millions or crores. Every amount is converted to ₹ lakhs right after it is read, and the training data is in ₹ lakhs too (`app/services/units.py`). Before this, one healthy company scored 2% default risk with its revenue in crores and 100% with the same revenue in rupees.
+
+Revenue is put on a log scale and every input is kept within the range seen in training, so a company is not rejected just for being larger than the training examples. If a document does not state its unit, amounts are read as plain rupees and a warning is shown.
+
+### Long PDFs
+
+Annual reports run to hundreds of pages, with the statements often after page 90. `app/services/statement_pages.py` finds the balance sheet, profit and loss and cash flow pages, prefers consolidated ones, and sends only those to the LLM. For these long documents, facts elsewhere in the report (such as auditor remarks or legal cases) are not read.
 
 ## Handling Missing Data
 
 - Research findings are saved only with the web page they came from. If search returns nothing, the app says "No data found"; the LLM is not asked to fill the gap.
+- A company with no borrowings line in its balance sheet is scored with a typical debt ratio, not as debt-free.
 - Promoter names come only from the user or the uploaded documents, never from the LLM.
 - A promoter with no evidence is "not assessed" and gets a neutral score, not a low-risk one.
 - The ML score sets the final decision. The final agent sees that score and gives its own opinion; if the two differ, the case is marked for human review.
@@ -246,18 +215,35 @@ python -m pytest tests                              # no API keys or database ne
 python -m app.ml.train_model                        # retrains and rewrites model_metrics.json
 python -m evals.run_extraction_eval --mode regex    # offline fallback extractor
 python -m evals.run_extraction_eval --mode llm      # main LLM extractor, needs GROQ_API_KEY
+python -m evals.run_extraction_eval --mode llm --reports DIR   # real annual reports
 ```
+
+### Real annual reports
+
+Nine consolidated figures from each of five FY 2023-24 annual reports (85 to 353 pages), checked against answers copied by hand. A figure counts as correct only if its unit is right too. The PDFs are not in the repo; their links are in `backend/evals/annual_reports.json`.
+
+| Report | Pages | Unit | Before: first 15,000 characters, fallback | Now: fallback | Now: LLM |
+|---|---|---|---|---|---|
+| Precot | 163 | lakhs | 3 of 9 | 9 of 9 | 9 of 9 |
+| Asian Paints | 272 | crores | 0 of 9 | 5 of 9 | 9 of 9 |
+| Swaraj Suiting | 85 | lakhs | 3 of 9 | 5 of 9 | 9 of 9 |
+| Infosys | 353 | crores | 0 of 8 | 8 of 8 | 8 of 8 |
+| Shree Karni Fabcom (holdout) | 140 | lakhs | 0 of 9 | 5 of 9 | 9 of 9 |
+
+Infosys has no borrowings, so it has eight figures. It began as a holdout and scored 6 of 8 with one invented debt figure; fixing that moved it to "dev". Only Shree Karni was never used for tuning. The LLM was not run with the old cut-off, but in four of the five reports none of the figures appear in the first 15,000 characters. Five reports is a small sample, and LLM results can vary between runs.
+
+### Short made-up documents
 
 Results on 13 made-up documents with hand-written answers. "Fallback" is the offline extractor used when the LLM call fails. The 8 "dev" documents were used while fixing the fallback; the 5 "holdout" ones were written afterwards.
 
 | Extractor | Dev | Holdout |
 |---|---|---|
 | Fallback, before fixes | 16 of 32 fields | 8 of 17 |
-| Fallback, after fixes | 31 of 32 | 14 of 17 |
+| Fallback, after fixes | 31 of 32 | 15 of 17 |
 | LLM, `openai/gpt-oss-20b` | 31 of 32 | 17 of 17 |
 | LLM, `openai/gpt-oss-120b` (default) | 32 of 32 | 17 of 17 |
 
-Both LLMs also filled in one net profit that the document did not state, by calculating it from the profit margin. This is a small, clean test set: real scanned filings will be harder.
+The 120B figures were measured before one last line was added to the prompt; the free daily limit ran out before a re-run. Both LLMs also filled in one net profit that the document did not state, by calculating it from the profit margin. This is a small, clean test set. No scanned documents have been tested.
 
 ## Project Structure
 
@@ -275,7 +261,9 @@ Both LLMs also filled in one net profit that the document did not state, by calc
 │   │   ├── schemas/schemas.py     # Pydantic schemas
 │   │   ├── services/
 │   │   │   ├── document_service.py    # PDF parsing + OCR
-│   │   │   ├── extraction_service.py  # GPT financial extraction
+│   │   │   ├── extraction_service.py  # LLM financial extraction
+│   │   │   ├── statement_pages.py     # Finds the statements in long PDFs
+│   │   │   ├── units.py               # Converts every amount to ₹ lakhs
 │   │   │   ├── validation_service.py  # Financial validation
 │   │   │   ├── research_service.py    # Web intelligence
 │   │   │   ├── promoter_service.py    # Promoter risk analysis

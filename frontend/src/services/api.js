@@ -93,7 +93,7 @@ export const runResearchAgent = (companyId) =>
 export const getResearch = (companyId) =>
   api.get(`/companies/${companyId}/research`);
 
-// ─── CrewAI Research Intelligence ───
+// ─── Multi-Agent Research Intelligence ───
 
 export const runCrewResearch = (companyId) =>
   api.post('/run-crew-research', { company_id: companyId });

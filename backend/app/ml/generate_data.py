@@ -12,6 +12,7 @@ def generate_credit_dataset(n_samples: int = 2000, seed: int = 42) -> pd.DataFra
     np.random.seed(seed)
 
     data = {
+        # ₹ lakhs (median about 220 crore), the same unit the app converts documents to
         "revenue": np.random.lognormal(mean=10, sigma=1.5, size=n_samples),
         "profit": np.random.normal(loc=0.1, scale=0.15, size=n_samples),
         "debt_ratio": np.random.beta(2, 5, size=n_samples),

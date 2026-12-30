@@ -1,6 +1,6 @@
 """
 LLM Financial Extraction Service
-Uses OpenAI GPT via LangChain to extract structured financial data from text.
+Uses GPT-OSS 120B via Groq and LangChain to extract structured financial data from text.
 Enhanced with deep Indian-context awareness: Ind-AS, GSTR, CIBIL, ITR, MCA formats.
 """
 
@@ -15,6 +15,8 @@ from pydantic import BaseModel, Field
 from typing import List
 
 from app.core.llm import get_llm
+from app.services.statement_pages import select_text
+from app.services.units import UNIT_WORD, convert_to_lakhs, detect_unit, to_lakhs, unit_name
 
 logger = logging.getLogger(__name__)
 
@@ -22,7 +24,8 @@ logger = logging.getLogger(__name__)
 class ExtractedFinancials(BaseModel):
     """Structured financial data extracted from documents."""
     fiscal_year: Optional[str] = Field(None, description="Fiscal year or period (e.g., FY 2023-24, AY 2024-25)")
-    revenue: Optional[float] = Field(None, description="Total revenue/turnover in currency units")
+    amount_unit: Optional[str] = Field(None, description="Unit the document states its amounts in: rupees, thousands, lakhs, millions or crores. Null if it does not say")
+    revenue: Optional[float] = Field(None, description="Revenue from operations / turnover, not including other income")
     net_profit: Optional[float] = Field(None, description="Net profit after tax")
     gross_profit: Optional[float] = Field(None, description="Gross profit")
     ebitda: Optional[float] = Field(None, description="EBITDA")
@@ -71,6 +74,11 @@ class FinancialExtractionService:
         Extract structured financial data from unstructured document text.
         Uses document-type-specific prompts for better accuracy.
         """
+        selected = select_text(text)
+        text = selected["text"]
+        if selected["pages"] is not None:
+            logger.info(f"Long document: reading statement pages {selected['pages']}")
+
         # Choose specialized prompt based on document type
         system_prompt = self._get_extraction_prompt(document_type)
 
@@ -83,20 +91,26 @@ class FinancialExtractionService:
 
         formatted_prompt = prompt.format_messages(
             format_instructions=self.parser.get_format_instructions(),
-            document_text=text[:15000],
+            document_text=text,
         )
 
         try:
             response = self.llm.invoke(formatted_prompt)
             extracted = self.parser.parse(response.content)
             data = extracted.model_dump()
+            # A heading such as "(₹ in lakhs)" is more reliable than the LLM's own reading of it
+            unit = detect_unit(text) or unit_name(data.pop("amount_unit", None))
             data = self._compute_ratios(data)
-            data = self._normalize_indian_amounts(data, text)
-            data["_extraction_reasoning"] = self._generate_extraction_reasoning(data, document_type)
-            return data
         except Exception as e:
-            logger.error(f"Financial extraction failed: {e}")
-            return self._fallback_extraction(text)
+            logger.error(f"Financial extraction failed, using the pattern-based backup: {e}")
+            data = self._fallback_extraction(text)
+            unit = data.pop("_unit")
+
+        data.pop("amount_unit", None)
+        convert_to_lakhs(data, unit)
+        data["_pages_read"] = selected["pages"] if selected["pages"] is not None else "all"
+        data["_extraction_reasoning"] = self._generate_extraction_reasoning(data, document_type)
+        return data
 
     def _get_extraction_prompt(self, document_type: str = None) -> str:
         """Get document-type-specific extraction prompt with Indian context."""
@@ -108,8 +122,12 @@ Extract structured financial data from the provided document text.
 
 CRITICAL INDIAN CONTEXT RULES:
 1. **Amount Units**: Indian financials use Lakhs (1L = 100,000) and Crores (1Cr = 10,000,000).
-   - ALWAYS note if amounts are in Lakhs, Crores, or absolute Rupees.
-   - Convert all amounts to the same unit as present in the document. Note the unit used.
+   - Put the unit the document states in amount_unit. If it states none, use null; do not guess.
+   - Copy amounts as printed, in that unit. If one amount uses another unit, convert it to that unit.
+   - Some balance sheets print a section's total as a line with only numbers. Use that printed total; do not add up items yourself.
+   - Take the latest year's column. total_debt is only lines named borrowings, loans or
+     debentures (long-term plus short-term). Never count lease, trade or other financial liabilities. If no such
+     line exists, total_debt is null.
    - "Rs. 1,23,45,678" follows Indian numbering (1 crore 23 lakh 45 thousand 678).
 
 2. **Fiscal Year**: Indian fiscal year runs April to March.
@@ -200,20 +218,6 @@ ADDITIONAL FINANCIAL STATEMENT EXTRACTION:
             return base_prompt + type_additions[document_type]
         return base_prompt
 
-    def _normalize_indian_amounts(self, data: Dict[str, Any], raw_text: str) -> Dict[str, Any]:
-        """Detect and normalize amount units (lakhs/crores) for consistency."""
-        # Detect prevalent unit from text
-        text_lower = raw_text[:5000].lower()
-        in_crores = bool(re.search(r'(?:in\s+)?(?:₹|rs\.?|inr)?\s*(?:in\s+)?crore', text_lower))
-        in_lakhs = bool(re.search(r'(?:in\s+)?(?:₹|rs\.?|inr)?\s*(?:in\s+)?lakh', text_lower))
-
-        if in_crores or in_lakhs:
-            data["_amount_unit"] = "crores" if in_crores else "lakhs"
-        else:
-            data["_amount_unit"] = "absolute"
-
-        return data
-
     def _generate_extraction_reasoning(self, data: Dict[str, Any], doc_type: str = None) -> str:
         """Generate human-readable reasoning for extraction decisions."""
         reasoning_parts = []
@@ -221,9 +225,12 @@ ADDITIONAL FINANCIAL STATEMENT EXTRACTION:
         if doc_type:
             reasoning_parts.append(f"Document identified as: {doc_type}")
 
-        unit = data.get("_amount_unit", "absolute")
-        if unit != "absolute":
-            reasoning_parts.append(f"Amounts appear to be in {unit}")
+        if data.get("_source_unit") == "not stated":
+            reasoning_parts.append("WARNING: The document does not state its unit. Amounts were read as plain rupees, please check")
+        elif data.get("_source_unit"):
+            reasoning_parts.append(f"Amounts converted from {data.get('_source_unit')} to ₹ lakhs")
+        if data.get("_pages_read") not in (None, "all", []):
+            reasoning_parts.append(f"Figures read from pages {', '.join(map(str, data['_pages_read']))}")
 
         if data.get("fiscal_year"):
             reasoning_parts.append(f"Fiscal year identified: {data['fiscal_year']}")
@@ -234,7 +241,7 @@ ADDITIONAL FINANCIAL STATEMENT EXTRACTION:
             itc_3b = data["gstr3b_itc_claimed"]
             if itc_3b > itc_2a * 1.1:
                 reasoning_parts.append(
-                    f"WARNING: GSTR-3B ITC (₹{itc_3b:,.0f}) exceeds GSTR-2A ITC (₹{itc_2a:,.0f}) "
+                    f"WARNING: GSTR-3B ITC (₹{itc_3b:,.2f} lakhs) exceeds GSTR-2A ITC (₹{itc_2a:,.2f} lakhs) "
                     f"by {((itc_3b/itc_2a - 1)*100):.1f}%. Possible excess ITC claim."
                 )
 
@@ -249,7 +256,7 @@ ADDITIONAL FINANCIAL STATEMENT EXTRACTION:
             reasoning_parts.append(f"Account classified as {data['npa_classification']} — significant credit risk")
 
         if data.get("contingent_liabilities"):
-            reasoning_parts.append(f"Contingent liabilities of ₹{data['contingent_liabilities']:,.0f} noted")
+            reasoning_parts.append(f"Contingent liabilities of ₹{data['contingent_liabilities']:,.2f} lakhs noted")
 
         if data.get("auditor_qualifications"):
             reasoning_parts.append(f"Auditor qualifications found: {'; '.join(data['auditor_qualifications'][:3])}")
@@ -303,6 +310,10 @@ ADDITIONAL FINANCIAL STATEMENT EXTRACTION:
     def _fallback_extraction(self, text: str) -> Dict[str, Any]:
         """Enhanced regex-based fallback extraction for Indian documents."""
         data = {}
+        # The unit in a heading, or else the one written after the first amount ("₹452 crore")
+        inline = re.search(rf"\d\s*{UNIT_WORD}", text, re.IGNORECASE)
+        unit = detect_unit(text) or (unit_name(inline.group(1)) if inline else None)
+        data["_unit"] = unit
 
         # A value must follow its label directly. Only these fillers may sit between them,
         # so a label mentioned in ordinary prose does not pick up an unrelated number.
@@ -310,19 +321,22 @@ ADDITIONAL FINANCIAL STATEMENT EXTRACTION:
             r"(?:[\s:|/]|[-–](?=\s)|\((?!\s*\d)[^()\n]{0,30}\)|\bfrom\s+operations\b|\bfor\s+the\s+year\b"
             r"|\b(?:of|was|is|at|to|stood|reduced)\b|₹|\bINR\b|\bRs\b\.?)*"
         )
-        # "Note" column in a balance sheet: a small number set apart by wide spacing
-        note = r"(?:\d{1,2}(?:\([a-z]\))?[ \t]{2,})?"
+        # "Note" column in a balance sheet: a small number followed by an actual amount
+        note = r"(?:\d{1,2}(?:\.\d{1,2})?[A-Z]?(?:\s?\([a-z]\))?\s+(?=\(?\s*[-−]?\d[\d,]*[,.]\d{2}))?"
         # Indian-format number (1,23,45,678.00). "(62.35)" and "-62.35" are negative.
-        number = r"(\(\s*|[-−])?(\d[\d,]*(?:\.\d+)?)(?![\d,]*\d|\.\d|\s*%)"
+        number = r"(\(\s*|[-−])?(\d[\d,]*(?:\.\d+)?)(?![\d,]*\d|\.\d|\s*%)(?:[ \t]*" + UNIT_WORD + ")?"
 
         labels = {
             "revenue": r"\b(?:revenue|turnover|sales|total\s+income)\b",
-            "net_profit": r"\b(?:net\s*profit|PAT|profit\s*after\s*tax)\b",
-            "total_assets": r"\btotal\s*assets\b",
+            "net_profit": r"\b(?:net\s*profit|PAT|profit\s*(?:/?\s*\(?loss\)?\s*)?(?:after\s*tax|for\s+the\s+(?:year|period)))\b",
+            "total_assets": r"\btotal\s*(?:assets|equity\s+and\s+liabilities)\b",
+            "current_assets": r"\btotal\s*current\s*assets\b",
+            "current_liabilities": r"\btotal\s*current\s*liabilities\b",
+            "cash_flow_operations": r"\bnet\s*cash\s*(?:flows?\s*)?(?:from|generated\s+(?:by|from))\s*(?:/?\s*\(used\s+in\)\s*)?operating\s*activities\b",
             "total_liabilities": r"\btotal\s*liabilities\b",
             "total_debt": r"\b(?:total\s*debt|total\s*borrowings)\b",
             "ebitda": r"\bEBITDA\b",
-            "shareholders_equity": r"\b(?:shareholders?['’]?\s*(?:equity|funds?)|net\s*worth)\b",
+            "shareholders_equity": r"\b(?:shareholders?['’]?\s*(?:equity|funds?)|net\s*worth|total\s*equity(?!\s+and))\b",
             "interest_expense": r"\b(?:interest\s*(?:expenses?|costs?)|finance\s*costs?)\b",
         }
 
@@ -351,12 +365,21 @@ ADDITIONAL FINANCIAL STATEMENT EXTRACTION:
 
         for field, label in labels.items():
             for match in re.finditer(label + filler + note + number, text, re.IGNORECASE):
-                sign, digits = match.groups()
+                sign, digits, suffix = match.groups()
                 if re.fullmatch(r"(?:19|20)\d{2}", digits):
                     continue  # a year, not an amount
                 value = float(digits.replace(",", ""))
+                if suffix and unit and unit_name(suffix) != unit:
+                    value = to_lakhs(value, suffix) / to_lakhs(1, unit)  # mixed units in one document
                 data[field] = -value if sign else value
                 break
+
+        # Schedule III balance sheets list borrowings twice (non-current, then current) without a total
+        if "total_debt" not in data:
+            line = r"^[ \t]*(?:\(\s*\w+\s*\)\s*)*(?:(?:long|short)[- ]?term\s*|(?:non-?\s*)?current\s*)?borrowings\b"
+            found = [m.group(2) for m in re.finditer(line + filler + note + number, text, re.IGNORECASE | re.MULTILINE)]
+            if found:
+                data["total_debt"] = round(sum(float(value.replace(",", "")) for value in found[:2]), 2)
 
         return self._compute_ratios(data)
 

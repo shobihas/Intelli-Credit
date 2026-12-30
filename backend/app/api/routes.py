@@ -193,6 +193,7 @@ def extract_financial_data(
         raise HTTPException(status_code=404, detail="No processed documents found")
 
     extracted_count = 0
+    unit_missing = []
     for doc in documents:
         if not doc.extracted_text:
             continue
@@ -201,6 +202,9 @@ def extract_financial_data(
             # Pass document type for context-aware extraction
             doc_type_hint = doc.detected_doc_type or (doc.document_type.value if doc.document_type else None)
             data = financial_extraction_service.extract_financial_data(doc.extracted_text, document_type=doc_type_hint)
+
+            if data.get("_source_unit") == "not stated":
+                unit_missing.append(doc.original_filename or doc.filename)
 
             metric = FinancialMetric(
                 company_id=str(request.company_id),
@@ -241,7 +245,9 @@ def extract_financial_data(
 
     return StatusResponse(
         status="success",
-        message=f"Extracted financial data from {extracted_count} documents. Found {len(flags)} risk flags.",
+        message=f"Extracted financial data from {extracted_count} documents. Found {len(flags)} risk flags." + (
+            f" Please check: no unit (lakhs, crores...) is stated in {', '.join(unit_missing)}, "
+            "so amounts were read as plain rupees." if unit_missing else ""),
         data={"documents_processed": extracted_count, "risk_flags": len(flags)},
     )
 
@@ -311,7 +317,7 @@ def run_crew_research(
     request: ResearchRequest,
     db: Session = Depends(get_db),
 ):
-    """Run CrewAI multi-agent research for news, regulatory, and sector intelligence."""
+    """Run LangChain multi-agent research for news, regulatory, and sector intelligence."""
     company = db.query(Company).filter(Company.id == request.company_id).first()
     if not company:
         raise HTTPException(status_code=404, detail="Company not found")
@@ -325,7 +331,7 @@ def run_crew_research(
 
     return StatusResponse(
         status="success",
-        message=f"CrewAI research completed. Found {len(result.get('findings', []))} intelligence items.",
+        message=f"Multi-agent research completed. Found {len(result.get('findings', []))} intelligence items.",
         data={
             "findings_count": len(result.get("findings", [])),
             "synthesis": result.get("synthesis"),

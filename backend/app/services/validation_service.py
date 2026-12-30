@@ -128,7 +128,7 @@ class FinancialValidationService:
                         "flag_type": f"{field}_discrepancy",
                         "description": (
                             f"{label} discrepancy of {discrepancy:.1f}% detected between "
-                            f"documents. Source A: ₹{v1:,.2f}, Source B: ₹{v2:,.2f}. "
+                            f"documents. Source A: ₹{v1:,.2f} lakhs, Source B: ₹{v2:,.2f} lakhs. "
                             f"This may indicate data manipulation or different reporting periods."
                         ),
                         "severity": severity,
@@ -157,8 +157,8 @@ class FinancialValidationService:
                         "flag_type": "balance_sheet_mismatch",
                         "description": (
                             f"Balance sheet mismatch per Ind-AS Schedule III: "
-                            f"Assets (₹{m.total_assets:,.2f}) ≠ "
-                            f"Liabilities (₹{m.total_liabilities:,.2f}) + Equity (₹{m.shareholders_equity:,.2f}). "
+                            f"Assets (₹{m.total_assets:,.2f} lakhs) ≠ "
+                            f"Liabilities (₹{m.total_liabilities:,.2f} lakhs) + Equity (₹{m.shareholders_equity:,.2f} lakhs). "
                             f"Difference: {diff_pct:.1f}%. Verify if non-current liabilities or "
                             f"deferred tax liabilities are excluded."
                         ),
@@ -173,7 +173,7 @@ class FinancialValidationService:
                 flags.append({
                     "flag_type": "negative_equity",
                     "description": (
-                        f"Negative shareholders' equity of ₹{m.shareholders_equity:,.2f} detected. "
+                        f"Negative shareholders' equity of ₹{m.shareholders_equity:,.2f} lakhs detected. "
                         f"Under Companies Act 2013, net worth erosion may trigger Section 271 "
                         f"(winding up) if accumulated losses exceed 50% of peak net worth."
                     ),
@@ -280,7 +280,7 @@ class FinancialValidationService:
                     flags.append({
                         "flag_type": "gst_itc_mismatch",
                         "description": (
-                            f"GSTR-3B ITC (₹{itc_3b:,.2f}) exceeds GSTR-2A/2B ITC (₹{itc_2a:,.2f}) "
+                            f"GSTR-3B ITC (₹{itc_3b:,.2f} lakhs) exceeds GSTR-2A/2B ITC (₹{itc_2a:,.2f} lakhs) "
                             f"by {excess_pct:.1f}%. Under Rule 36(4) of CGST Rules, ITC claim cannot "
                             f"exceed GSTR-2B amount by more than prescribed limits. "
                             f"This indicates potential excess ITC availed, which may attract "
@@ -435,8 +435,8 @@ class FinancialValidationService:
                     flags.append({
                         "flag_type": "revenue_gst_mismatch",
                         "description": (
-                            f"GST-reported turnover (₹{gst_turnover:,.2f}) differs from "
-                            f"books revenue (₹{book_revenue:,.2f}) by {diff_pct:.1f}%. "
+                            f"GST-reported turnover (₹{gst_turnover:,.2f} lakhs) differs from "
+                            f"books revenue (₹{book_revenue:,.2f} lakhs) by {diff_pct:.1f}%. "
                             f"This discrepancy may indicate: under-reporting in GST returns, "
                             f"exempt supplies not captured, or revenue inflation in financial statements. "
                             f"GST authorities use this mismatch for audit selection."
@@ -494,7 +494,7 @@ class FinancialValidationService:
                     flags.append({
                         "flag_type": "high_related_party_transactions",
                         "description": (
-                            f"Related party transactions of ₹{rpt:,.2f} constitute {rpt_pct:.1f}% "
+                            f"Related party transactions of ₹{rpt:,.2f} lakhs constitute {rpt_pct:.1f}% "
                             f"of revenue. Per Ind-AS 24 and Section 188 of Companies Act 2013, "
                             f"high RPT concentration may indicate fund diversion or "
                             f"non-arm's length pricing. Requires Board/shareholder approval."
@@ -511,7 +511,7 @@ class FinancialValidationService:
                     flags.append({
                         "flag_type": "high_contingent_liabilities",
                         "description": (
-                            f"Contingent liabilities of ₹{contingent:,.2f} are {cl_pct:.1f}% "
+                            f"Contingent liabilities of ₹{contingent:,.2f} lakhs are {cl_pct:.1f}% "
                             f"of net worth. Per Ind-AS 37, these represent possible obligations "
                             f"whose outcome depends on future events. High contingent liabilities "
                             f"may include tax demands, legal claims, or guarantees that could "
@@ -551,7 +551,7 @@ class FinancialValidationService:
                     flags.append({
                         "flag_type": "negative_working_capital",
                         "description": (
-                            f"Negative net working capital of ₹{net_working_capital:,.2f}. "
+                            f"Negative net working capital of ₹{net_working_capital:,.2f} lakhs. "
                             f"Per Tandon Committee norms, working capital should be financed "
                             f"with a minimum 25% from long-term sources (Method II). "
                             f"Negative NWC indicates heavy reliance on short-term borrowings."

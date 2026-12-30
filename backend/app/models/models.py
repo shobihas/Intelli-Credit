@@ -150,6 +150,11 @@ class FinancialMetric(Base):
         from app.services.evidence import amount_unit
         return amount_unit(self)
 
+    @property
+    def source_unit(self):
+        """The unit printed in the document, or "not stated"."""
+        return (self.raw_extraction or {}).get("_source_unit")
+
 
 class RiskFlag(Base):
     __tablename__ = "risk_flags"

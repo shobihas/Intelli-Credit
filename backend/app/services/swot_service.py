@@ -1,7 +1,7 @@
 """
 SWOT Analysis Service
 Generates comprehensive SWOT analysis by triangulating extracted financial data,
-research findings, promoter analysis, and risk flags using GPT-4o-mini.
+research findings, promoter analysis, and risk flags using GPT-OSS 120B via Groq.
 """
 
 import json

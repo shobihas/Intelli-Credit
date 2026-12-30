@@ -41,6 +41,17 @@ MISSED_DEFAULT_COST = 10
 WRONG_REJECTION_COST = 1
 
 
+def prepare(raw, feature_range) -> np.ndarray:
+    """Raw features (revenue in ₹ lakhs) -> model inputs.
+    Values are kept inside the range the model was trained on, because beyond it the model
+    is only guessing. Revenue is then put on a log scale: 10x bigger is one step, not 10."""
+    low, high = feature_range
+    prepared = np.clip(np.asarray(raw, dtype=float), low, high)
+    column = FEATURE_COLUMNS.index("revenue")
+    prepared[:, column] = np.log10(prepared[:, column])
+    return prepared
+
+
 def choose_reject_cutoff(y_true, probabilities) -> float:
     """Return the default probability at or above which rejecting is cheapest overall."""
     y_true = np.asarray(y_true)
@@ -91,6 +102,9 @@ def fit_and_evaluate(data_path: str = None) -> dict:
         test_size=0.2, random_state=42, stratify=df["loan_default"],
     )
 
+    feature_range = (X_train.min(axis=0), X_train.max(axis=0))
+    X_train, X_test = prepare(X_train, feature_range), prepare(X_test, feature_range)
+
     candidates = {
         "random_forest": RandomForestClassifier(
             n_estimators=200, max_depth=10, random_state=42, n_jobs=-1
@@ -128,7 +142,7 @@ def fit_and_evaluate(data_path: str = None) -> dict:
     )
 
     return {
-        "models": models, "scaler": scaler, "best_model": best, "reject_cutoff": cutoff,
+        "models": models, "scaler": scaler, "feature_range": feature_range, "best_model": best, "reject_cutoff": cutoff,
         "metrics": metrics, "X_test": X_test_scaled, "y_test": y_test,
     }
 
@@ -141,6 +155,7 @@ def train_models(data_path: str = None) -> dict:
     for name, model in fitted["models"].items():
         joblib.dump(model, os.path.join(MODEL_DIR, f"{name}.joblib"))
     joblib.dump(fitted["scaler"], os.path.join(MODEL_DIR, "scaler.joblib"))
+    joblib.dump(fitted["feature_range"], os.path.join(MODEL_DIR, "feature_range.joblib"))
     joblib.dump(FEATURE_COLUMNS, os.path.join(MODEL_DIR, "feature_columns.joblib"))
     joblib.dump(fitted["best_model"], os.path.join(MODEL_DIR, "best_model.joblib"))
     joblib.dump(fitted["reject_cutoff"], os.path.join(MODEL_DIR, "reject_cutoff.joblib"))

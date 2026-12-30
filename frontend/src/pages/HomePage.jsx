@@ -129,7 +129,7 @@ function PublicHome() {
         </div>
         <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-8 relative">
           <PillarCard number="01" title="Data Ingestor" items={['PDF/OCR Hindi+English extraction', 'GSTR, CIBIL, ITR parsing', 'Cross-source validation', 'Confidence scoring']} />
-          <PillarCard number="02" title="Research Agent" items={['CrewAI-powered intelligence', 'NCLT, SEBI, IndianKanoon', 'Promoter background checks', 'Sector & reputation analysis']} />
+          <PillarCard number="02" title="Research Agent" items={['LangChain-powered intelligence', 'NCLT, SEBI, IndianKanoon', 'Promoter background checks', 'Sector & reputation analysis']} />
           <PillarCard number="03" title="Risk Engine" items={['Five Cs evaluation', 'ML ensemble (RF/LR/GBT)', 'SHAP explainability', 'RBI IRAC compliance']} />
         </div>
       </section>

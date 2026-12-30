@@ -20,15 +20,18 @@ from app.models.models import (
     RiskScore, RiskLevel, LoanDecision,
     FinancialMetric, PromoterAnalysis, RiskFlag, Company, ResearchFinding,
 )
-from app.ml.train_model import MODEL_DIR, FEATURE_COLUMNS, train_models
+from app.ml.train_model import MODEL_DIR, prepare, train_models
 from app.core.llm import get_llm
 from app.services.evidence import amount_unit, is_default, sourced_only
+from app.services.units import to_lakhs
 
 logger = logging.getLogger(__name__)
 
 # Average promoter risk in the training data. Used when no promoter could be assessed,
 # so "no data" is neither rewarded as clean nor punished as risky.
 UNKNOWN_PROMOTER_RISK = 0.2
+# Median revenue in the training data (₹ lakhs). Used when no revenue was found.
+UNKNOWN_REVENUE = 22_000
 
 
 def _promoter_risk(promoter_analyses) -> tuple:
@@ -50,6 +53,7 @@ class RiskScoringService:
         self.feature_columns = None
         self.explainer = None
         self.reject_cutoff = None
+        self.feature_range = None
         self._loaded = False
         self._llm = None
 
@@ -64,15 +68,17 @@ class RiskScoringService:
         if self._loaded:
             return
 
-        # The cutoff belongs to the model it was tuned on, so models saved without one are retrained
+        # The cutoff and feature range belong to one model, so models saved without them are retrained
         cutoff_path = os.path.join(MODEL_DIR, "reject_cutoff.joblib")
-        if not os.path.exists(cutoff_path):
-            logger.info("No trained model with a reject cutoff found. Training models...")
+        range_path = os.path.join(MODEL_DIR, "feature_range.joblib")
+        if not (os.path.exists(cutoff_path) and os.path.exists(range_path)):
+            logger.info("No up-to-date trained model found. Training models...")
             train_models()
 
         best_model_name = joblib.load(os.path.join(MODEL_DIR, "best_model.joblib"))
         self.model = joblib.load(os.path.join(MODEL_DIR, f"{best_model_name}.joblib"))
         self.reject_cutoff = joblib.load(cutoff_path)
+        self.feature_range = joblib.load(range_path)
         self.scaler = joblib.load(os.path.join(MODEL_DIR, "scaler.joblib"))
         self.feature_columns = joblib.load(os.path.join(MODEL_DIR, "feature_columns.joblib"))
 
@@ -87,7 +93,7 @@ class RiskScoringService:
             if os.path.exists(train_data_path):
                 import pandas as pd
                 bg = pd.read_csv(train_data_path)[self.feature_columns]
-                bg_scaled = self.scaler.transform(bg.values[:100])
+                bg_scaled = self.scaler.transform(prepare(bg.values[:100], self.feature_range))
             else:
                 bg_scaled = np.zeros((1, len(self.feature_columns)))
             self.explainer = shap.LinearExplainer(self.model, bg_scaled)
@@ -111,7 +117,7 @@ class RiskScoringService:
 
         # Scale features
         feature_array = np.array([[features.get(col, 0) for col in self.feature_columns]])
-        scaled = self.scaler.transform(feature_array)
+        scaled = self.scaler.transform(prepare(feature_array, self.feature_range))
 
         # Predict
         probability_of_default = float(self.model.predict_proba(scaled)[0][1])
@@ -142,7 +148,7 @@ class RiskScoringService:
             company_id=company_id,
             probability_of_default=probability_of_default,
             risk_level=risk_level,
-            model_version="v1.1",
+            model_version="v1.2",
             decision=decision_result["decision"],
             recommended_loan_limit=decision_result["loan_limit"],
             suggested_interest_rate=decision_result["interest_rate"],
@@ -242,11 +248,17 @@ class RiskScoringService:
             elif negative > positive:
                 sector_growth = 0.02
 
-        # CIBIL score impact
-        cibil_score = raw.get("cibil_score") if isinstance(raw, dict) else None
+        # The model was trained on revenue in ₹ lakhs. Rows saved by older versions may not be.
+        source_unit = raw.get("_source_unit") if isinstance(raw, dict) else None
+        saved_unit = raw.get("_amount_unit") if isinstance(raw, dict) else None
+        revenue = to_lakhs(metrics.revenue, saved_unit) or UNKNOWN_REVENUE
+        cash_flow = to_lakhs(metrics.cash_flow_operations, saved_unit)
+        revenue_source = f"₹{revenue:,.2f} lakhs from financial extraction (FY: {metrics.fiscal_year or 'N/A'})"
+        if source_unit == "not stated":
+            revenue_source += ". The document does not state its unit; read as plain rupees, please check"
 
         features = {
-            "revenue": metrics.revenue or 0,
+            "revenue": revenue,
             "profit": metrics.profit_margin or 0,
             # Missing is not the same as debt-free: use the moderate default instead of 0
             "debt_ratio": metrics.debt_ratio if metrics.debt_ratio is not None else 0.5,
@@ -258,12 +270,12 @@ class RiskScoringService:
             "years_in_business": years_in_business,
             "interest_coverage": metrics.interest_coverage or 2,
             "revenue_growth": 0.08,  # Default
-            "cash_flow_positive": 1 if (metrics.cash_flow_operations or 0) > 0 else 0,
+            "cash_flow_positive": 1 if (cash_flow or 0) > 0 else 0,
         }
 
         # Audit trail: document where each feature came from
         sources = {
-            "revenue": f"From financial extraction (FY: {metrics.fiscal_year or 'N/A'})",
+            "revenue": revenue_source if metrics.revenue else "No data found: default used",
             "profit": "Computed as net_profit/revenue from extracted data" if metrics.profit_margin is not None else "No data found: default used",
             "debt_ratio": "Computed as total_debt/total_assets from extracted data" if metrics.debt_ratio is not None else "No data found: moderate default used",
             "current_ratio": "Computed as current_assets/current_liabilities" if metrics.current_ratio else "No data found: default used",
@@ -274,7 +286,7 @@ class RiskScoringService:
             "years_in_business": f"Computed from incorporation date: {company.incorporation_date}" if company and company.incorporation_date else "Default (10 years)",
             "interest_coverage": "Computed as EBITDA/interest_expense" if metrics.interest_coverage else "No data found: default used",
             "revenue_growth": "Default (historical data not available)",
-            "cash_flow_positive": f"From cash flow from operations: ₹{metrics.cash_flow_operations:,.0f}" if metrics.cash_flow_operations else "No data found: default used",
+            "cash_flow_positive": f"From cash flow from operations: ₹{cash_flow:,.2f} lakhs" if cash_flow else "No data found: default used",
         }
 
         return features, sources
@@ -333,10 +345,10 @@ class RiskScoringService:
             elif negative > positive:
                 sector_growth = 0.02
 
-        # Estimate revenue from annual_turnover if available
-        revenue = 0
+        # The company form asks for turnover in plain rupees; the model needs ₹ lakhs
+        revenue = UNKNOWN_REVENUE
         if company and company.annual_turnover:
-            revenue = float(company.annual_turnover)
+            revenue = to_lakhs(float(company.annual_turnover), "rupees")
 
         features = {
             "revenue": revenue,
@@ -354,7 +366,7 @@ class RiskScoringService:
         }
 
         sources = {
-            "revenue": f"From company annual_turnover: ₹{revenue:,.0f}" if revenue else "No financial data — default",
+            "revenue": f"From company annual_turnover: ₹{revenue:,.2f} lakhs" if company and company.annual_turnover else "No financial data — default",
             "profit": "Estimated default (no financial extraction)",
             "debt_ratio": "Estimated default (no financial extraction)",
             "current_ratio": "Estimated default (no financial extraction)",
@@ -404,7 +416,7 @@ class RiskScoringService:
         negative_factors = []
 
         feature_labels = {
-            "revenue": "Revenue",
+            "revenue": "Revenue in ₹ lakhs",
             "profit": "Profit Margin",
             "debt_ratio": "Debt Ratio",
             "current_ratio": "Current Ratio",

@@ -1,12 +1,12 @@
 {
   "data": "synthetic (app/ml/generate_data.py), not real loans",
   "best_model": "logistic_regression",
-  "reject_cutoff": 0.08,
+  "reject_cutoff": 0.085,
   "cost_ratio": "10:1",
   "models": {
     "random_forest": {
       "auc_roc": 0.7538,
-      "cv_auc": 0.735,
+      "cv_auc": 0.7346,
       "at_default_cutoff": {
         "cutoff": 0.5,
         "accuracy": 0.92,
@@ -20,34 +20,34 @@
       }
     },
     "logistic_regression": {
-      "auc_roc": 0.8084,
-      "cv_auc": 0.7902,
+      "auc_roc": 0.805,
+      "cv_auc": 0.7883,
       "at_default_cutoff": {
         "cutoff": 0.5,
-        "accuracy": 0.9175,
+        "accuracy": 0.915,
         "recall": 0.0,
         "precision": 0.0,
         "f1": 0.0,
         "defaulters_caught": 0,
         "defaulters_missed": 31,
-        "good_loans_rejected": 2,
-        "good_loans_approved": 367
+        "good_loans_rejected": 3,
+        "good_loans_approved": 366
       },
       "at_reject_cutoff": {
-        "cutoff": 0.08,
-        "accuracy": 0.735,
-        "recall": 0.6774,
-        "precision": 0.1795,
-        "f1": 0.2838,
-        "defaulters_caught": 21,
-        "defaulters_missed": 10,
-        "good_loans_rejected": 96,
-        "good_loans_approved": 273
+        "cutoff": 0.085,
+        "accuracy": 0.7575,
+        "recall": 0.6452,
+        "precision": 0.1887,
+        "f1": 0.292,
+        "defaulters_caught": 20,
+        "defaulters_missed": 11,
+        "good_loans_rejected": 86,
+        "good_loans_approved": 283
       }
     },
     "gradient_boosting": {
-      "auc_roc": 0.7199,
-      "cv_auc": 0.7176,
+      "auc_roc": 0.72,
+      "cv_auc": 0.7175,
       "at_default_cutoff": {
         "cutoff": 0.5,
         "accuracy": 0.9125,

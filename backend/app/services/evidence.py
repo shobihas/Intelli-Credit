@@ -24,7 +24,7 @@ def is_default(source: Optional[str]) -> bool:
 
 
 def amount_unit(metric) -> str:
-    """The unit the document's amounts are in, for example "₹ lakhs"."""
+    """The unit the saved amounts are in. New extractions are always saved in ₹ lakhs."""
     raw = metric.raw_extraction if isinstance(metric.raw_extraction, dict) else {}
     unit = raw.get("_amount_unit")
     return f"₹ {unit}" if unit in ("lakhs", "crores") else "₹ (unit not stated in the document)"

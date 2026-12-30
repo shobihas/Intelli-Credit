@@ -1,7 +1,7 @@
 """
 Research Intelligence Service
 Uses SerpAPI for web search and BeautifulSoup for scraping.
-LangChain + GPT for summarization.
+LangChain + GPT-OSS 120B via Groq for summarization.
 Enhanced with deep Indian regulatory and legal source coverage.
 """
 
@@ -240,7 +240,7 @@ class ResearchIntelligenceService:
         title: str,
         content: str,
     ) -> Dict[str, Any]:
-        """Use GPT to summarize a research finding with Indian regulatory awareness."""
+        """Use the LLM to summarize a research finding with Indian regulatory awareness."""
         # Category-specific analysis instructions
         category_context = {
             "litigation": "Focus on: NCLT/NCLAT insolvency proceedings, DRT cases, High Court/Supreme Court orders, arbitration. Note case stage (pending/decided/appealed) and amounts involved.",

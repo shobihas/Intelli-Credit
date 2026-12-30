@@ -301,7 +301,7 @@ function AgentsTab({ agentResults, agentLogs, onRunAll, onRunSingle, loadingAll,
         <div className="flex items-center justify-between flex-wrap gap-4">
           <div>
             <h3 className="text-lg font-bold flex items-center tracking-tight"><Bot className="h-5 w-5 mr-2 text-accent-400" /> LangGraph Agent Pipeline</h3>
-            <p className="text-navy-400 mt-1 text-sm">6 specialized AI agents powered by Groq (GPT-OSS) + LangChain verify and analyze every aspect of the credit application</p>
+            <p className="text-navy-400 mt-1 text-sm">6 specialized AI agents powered by GPT-OSS 120B via Groq + LangChain verify and analyze every aspect of the credit application</p>
           </div>
           <button onClick={onRunAll} disabled={loadingAll}
             className="flex items-center space-x-2 px-5 py-2.5 bg-white text-navy-900 rounded-lg hover:bg-navy-100 disabled:opacity-50 transition text-sm font-semibold">
@@ -683,6 +683,9 @@ function FinancialsTab({ financials, onExtract, loading }) {
         financials.map((metric, idx) => (
           <div key={metric.id || idx} className="card p-6">
             <h4 className="font-medium text-navy-700 mb-4">Fiscal Year: {metric.fiscal_year || 'N/A'}</h4>
+            {metric.source_unit === 'not stated' && (
+              <p className="text-sm text-warning-600 mb-4">Please check: this document does not state its unit (lakhs, crores...), so amounts were read as plain rupees.</p>
+            )}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               <MetricCard label={`Revenue${unitLabel(metric)}`} value={metric.revenue} prefix="₹" />
               <MetricCard label={`Net Profit${unitLabel(metric)}`} value={metric.net_profit} prefix="₹" />

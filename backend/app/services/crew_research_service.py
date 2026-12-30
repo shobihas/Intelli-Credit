@@ -146,7 +146,7 @@ def _parse_json_object(text: str) -> Dict[str, Any]:
     return {}
 
 
-class CrewAIResearchService:
+class MultiAgentResearchService:
     """Orchestrates multi-chain LLM research for company intelligence."""
 
     def __init__(self):
@@ -277,4 +277,4 @@ class CrewAIResearchService:
         return result
 
 
-crew_research_service = CrewAIResearchService()
+crew_research_service = MultiAgentResearchService()

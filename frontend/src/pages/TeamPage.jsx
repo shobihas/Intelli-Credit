@@ -14,8 +14,8 @@ const TEAM_MEMBERS = [
     name: 'AI Research Agent',
     role: 'Intelligence Analyst',
     category: 'analyzer',
-    desc: 'CrewAI-powered autonomous research agent that gathers intelligence from NCLT, SEBI, MCA, IndianKanoon, and news sources.',
-    skills: ['CrewAI', 'LangChain', 'SerpAPI', 'NLP'],
+    desc: 'LangChain-powered autonomous research agent that gathers intelligence from NCLT, SEBI, MCA, IndianKanoon, and news sources.',
+    skills: ['LangChain', 'GPT-OSS 120B', 'SerpAPI', 'NLP'],
     icon: Globe,
   },
   {
@@ -31,7 +31,7 @@ const TEAM_MEMBERS = [
     role: 'Document Analyst',
     category: 'analyzer',
     desc: 'OCR-powered document processing pipeline handling Hindi+English PDFs with confidence scoring and Indian document auto-detection.',
-    skills: ['PaddleOCR', 'PyMuPDF', 'Groq GPT-OSS', 'Ind-AS'],
+    skills: ['PaddleOCR', 'PyMuPDF', 'GPT-OSS 120B via Groq', 'Ind-AS'],
     icon: Database,
   },
 ];

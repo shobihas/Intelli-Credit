@@ -76,6 +76,7 @@ class FinancialMetricResponse(BaseModel):
     company_id: UUID
     fiscal_year: Optional[str]
     amount_unit: Optional[str] = None
+    source_unit: Optional[str] = None
     revenue: Optional[float]
     net_profit: Optional[float]
     gross_profit: Optional[float]

@@ -62,6 +62,10 @@ INDIAN_DOC_PATTERNS = {
 }
 
 
+# Longer PDFs skip the slow table finder
+MAX_PAGES_FOR_TABLES = 15
+
+
 class DocumentProcessor:
     """Processes PDF documents using PyMuPDF and PaddleOCR.
     Enhanced with image preprocessing for scanned docs,
@@ -112,7 +116,7 @@ class DocumentProcessor:
 
         for page_num in range(page_count):
             page = doc[page_num]
-            text = page.get_text("text")
+            text = self._page_text(page)
 
             # Smarter OCR detection: check for garbled text, not just length
             needs_ocr = self._needs_ocr(text, page)
@@ -128,7 +132,8 @@ class DocumentProcessor:
             full_text += f"\n--- Page {page_num + 1} ---\n{text}"
 
         # Also extract tabular data for structured information
-        tables = self._extract_tables(doc)
+        # Slow (seconds per page), and rows are already kept together above, so long reports skip it
+        tables = self._extract_tables(doc) if page_count <= MAX_PAGES_FOR_TABLES else []
         if tables:
             full_text += "\n\n--- Extracted Tables ---\n"
             for t in tables:
@@ -150,6 +155,23 @@ class DocumentProcessor:
             "detected_doc_type": detected_type,
             "tables_extracted": len(tables),
         }
+
+    @staticmethod
+    def _page_text(page) -> str:
+        """Page text with table rows kept together: "Finance costs 34 3,935.46 3,613.55"."""
+        area = page.rect
+        middle = (area.x0 + area.x1) / 2
+        halves = [fitz.Rect(area.x0, area.y0, middle, area.y1), fitz.Rect(middle, area.y0, area.x1, area.y1)]
+        if area.width > area.height:
+            # Two printed pages on one sheet have consecutive page numbers at the bottom.
+            # Read each half on its own, or rows from the two pages get mixed together.
+            footers = []
+            for half in halves:
+                bottom = fitz.Rect(half.x0, area.y1 - area.height * 0.1, half.x1, area.y1)
+                footers.append({int(n) for n in re.findall(r"\b\d{1,3}\b", page.get_text("text", clip=bottom))})
+            if any(number + 1 in footers[1] for number in footers[0]):
+                return "\n".join(page.get_text("text", sort=True, clip=half) for half in halves)
+        return page.get_text("text", sort=True)
 
     def _needs_ocr(self, text: str, page) -> bool:
         """Determine if a page needs OCR based on multiple heuristics."""
@@ -284,6 +306,8 @@ class DocumentProcessor:
 
     def _clean_text(self, text: str) -> str:
         """Clean and normalize extracted text, preserving Indian-specific content."""
+        # In some PDFs the font turns the rupee sign into a backtick: "(` in Crores)"
+        text = re.sub(r'`(?=\s*(?:in\b|lakh|crore|million|\d))', '₹', text, flags=re.IGNORECASE)
         # Preserve Indian currency symbols and common markers
         # Remove excessive whitespace
         text = re.sub(r'\n{3,}', '\n\n', text)

@@ -114,7 +114,7 @@ class PromoterRiskService:
                 "No data found: web search returned nothing for this person.", sources
             )
 
-        # Use GPT to analyze
+        # Use the LLM to analyze
         prompt = ChatPromptTemplate.from_messages([
             ("system", """You are a corporate due diligence analyst. Analyze the background of a company promoter/director
 for credit risk assessment. Based on the web research provided, generate a risk assessment.
@@ -176,7 +176,7 @@ Web Research Results:
                 )
             return analysis
         except Exception as e:
-            logger.error(f"GPT analysis failed for promoter {promoter_name}: {e}")
+            logger.error(f"LLM analysis failed for promoter {promoter_name}: {e}")
             return self._no_data_result("Analysis could not be completed.", sources)
 
     @staticmethod
