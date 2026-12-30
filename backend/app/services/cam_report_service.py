@@ -19,6 +19,7 @@ from app.models.models import (
     Company, FinancialMetric, RiskFlag, ResearchFinding,
     PromoterAnalysis, RiskScore, SWOTAnalysis,
 )
+from app.services.evidence import sourced_only
 
 logger = logging.getLogger(__name__)
 settings = get_settings()
@@ -46,7 +47,7 @@ class CAMReportService:
             .filter(RiskFlag.company_id == company_id)
             .all()
         )
-        research = (
+        research = sourced_only(
             db.query(ResearchFinding)
             .filter(ResearchFinding.company_id == company_id)
             .all()
@@ -307,7 +308,7 @@ class CAMReportService:
         self._add_section_header(doc, "4. External Intelligence Findings")
 
         if not findings:
-            doc.add_paragraph("No external research findings available.")
+            doc.add_paragraph("No data found. This is not evidence of a clean record.")
             return
 
         categories = {}
@@ -324,6 +325,7 @@ class CAMReportService:
                 run = p.add_run(f"{item.title or 'Finding'}: ")
                 run.bold = True
                 p.add_run(item.summary or "No summary available.")
+                doc.add_paragraph(f"  Source: {item.source_url}", style="List Bullet")
                 if item.sentiment:
                     sent_p = doc.add_paragraph(f"  Sentiment: {item.sentiment}")
                     sent_p.style = "List Bullet"
@@ -382,7 +384,7 @@ class CAMReportService:
         self._add_section_header(doc, "6. Promoter Risk Analysis")
 
         if not promoters:
-            doc.add_paragraph("No promoter analysis available.")
+            doc.add_paragraph("No data found. Promoters have not been verified.")
             return
 
         for p in promoters:
@@ -393,10 +395,10 @@ class CAMReportService:
 
             fields = [
                 ("Designation", p.designation or "N/A"),
-                ("Risk Level", p.risk_level.value.upper() if p.risk_level else "N/A"),
-                ("Bankruptcy Flag", "YES" if p.bankruptcy_flag else "No"),
-                ("Fraud Flag", "YES" if p.fraud_flag else "No"),
-                ("Regulatory Violations", "YES" if p.regulatory_violation_flag else "No"),
+                ("Risk Level", p.risk_level.value.upper() if p.risk_level else "Not assessed (no data found)"),
+                ("Bankruptcy Flag", "YES" if p.bankruptcy_flag else ("No" if p.risk_level else "Not assessed")),
+                ("Fraud Flag", "YES" if p.fraud_flag else ("No" if p.risk_level else "Not assessed")),
+                ("Regulatory Violations", "YES" if p.regulatory_violation_flag else ("No" if p.risk_level else "Not assessed")),
             ]
 
             for label, value in fields:

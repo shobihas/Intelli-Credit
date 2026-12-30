@@ -23,9 +23,23 @@ from app.models.models import (
 )
 from app.ml.train_model import MODEL_DIR, FEATURE_COLUMNS, train_models
 from app.core.config import get_settings
+from app.services.evidence import sourced_only
 
 logger = logging.getLogger(__name__)
 settings = get_settings()
+
+# Average promoter risk in the training data. Used when no promoter could be assessed,
+# so "no data" is neither rewarded as clean nor punished as risky.
+UNKNOWN_PROMOTER_RISK = 0.2
+
+
+def _promoter_risk(promoter_analyses) -> tuple:
+    """Return (risk score, source note) from the promoters that were actually assessed."""
+    scale = {"low": 0.1, "medium": 0.4, "high": 0.7, "critical": 0.9}
+    scores = [scale[p.risk_level.value] for p in promoter_analyses if p.risk_level]
+    if not scores:
+        return UNKNOWN_PROMOTER_RISK, "No data found: neutral default used"
+    return max(scores), f"Max risk from {len(scores)} promoter analyses"
 
 
 class RiskScoringService:
@@ -37,6 +51,7 @@ class RiskScoringService:
         self.scaler = None
         self.feature_columns = None
         self.explainer = None
+        self.reject_cutoff = None
         self._loaded = False
         self._llm = None
 
@@ -55,13 +70,15 @@ class RiskScoringService:
         if self._loaded:
             return
 
-        model_path = os.path.join(MODEL_DIR, "best_model.joblib")
-        if not os.path.exists(model_path):
-            logger.info("No trained model found. Training models...")
+        # The cutoff belongs to the model it was tuned on, so models saved without one are retrained
+        cutoff_path = os.path.join(MODEL_DIR, "reject_cutoff.joblib")
+        if not os.path.exists(cutoff_path):
+            logger.info("No trained model with a reject cutoff found. Training models...")
             train_models()
 
         best_model_name = joblib.load(os.path.join(MODEL_DIR, "best_model.joblib"))
         self.model = joblib.load(os.path.join(MODEL_DIR, f"{best_model_name}.joblib"))
+        self.reject_cutoff = joblib.load(cutoff_path)
         self.scaler = joblib.load(os.path.join(MODEL_DIR, "scaler.joblib"))
         self.feature_columns = joblib.load(os.path.join(MODEL_DIR, "feature_columns.joblib"))
 
@@ -131,7 +148,7 @@ class RiskScoringService:
             company_id=company_id,
             probability_of_default=probability_of_default,
             risk_level=risk_level,
-            model_version="v1.0",
+            model_version="v1.1",
             decision=decision_result["decision"],
             recommended_loan_limit=decision_result["loan_limit"],
             suggested_interest_rate=decision_result["interest_rate"],
@@ -181,11 +198,11 @@ class RiskScoringService:
         litigation_flag = 1 if any(f.flag_type == "litigation" for f in flags) else 0
 
         # Check for research findings that indicate litigation
-        research_findings = db.query(ResearchFinding).filter(
+        research_findings = sourced_only(db.query(ResearchFinding).filter(
             ResearchFinding.company_id == company_id,
             ResearchFinding.category.in_(["litigation", "npa_default"]),
             ResearchFinding.sentiment == "negative",
-        ).all()
+        ).all())
         if research_findings:
             litigation_flag = 1
 
@@ -195,13 +212,7 @@ class RiskScoringService:
             .filter(PromoterAnalysis.company_id == company_id)
             .all()
         )
-        promoter_risk = 0.0
-        if promoter_analyses:
-            risk_scores = []
-            for p in promoter_analyses:
-                score = {"low": 0.1, "medium": 0.4, "high": 0.7, "critical": 0.9}
-                risk_scores.append(score.get(p.risk_level.value if p.risk_level else "low", 0.1))
-            promoter_risk = max(risk_scores)
+        promoter_risk, promoter_source = _promoter_risk(promoter_analyses)
 
         # Compute years_in_business from incorporation_date
         years_in_business = 10  # default
@@ -225,10 +236,10 @@ class RiskScoringService:
 
         # Sector growth from research findings
         sector_growth = 0.05
-        industry_findings = db.query(ResearchFinding).filter(
+        industry_findings = sourced_only(db.query(ResearchFinding).filter(
             ResearchFinding.company_id == company_id,
             ResearchFinding.category == "industry",
-        ).all()
+        ).all())
         if industry_findings:
             positive = sum(1 for f in industry_findings if f.sentiment == "positive")
             negative = sum(1 for f in industry_findings if f.sentiment == "negative")
@@ -262,9 +273,9 @@ class RiskScoringService:
             "debt_ratio": f"Computed as total_debt/total_assets from extracted data",
             "current_ratio": f"Computed as current_assets/current_liabilities",
             "gst_filings": f"{'From GST return data' if gst_filings != 12 else 'Default (no GST data)'}",
-            "litigation_flag": f"{'Active litigation found' if litigation_flag else 'No litigation detected'} from {len(flags)} risk flags + {len(research_findings)} research findings",
+            "litigation_flag": f"{'Active litigation found' if litigation_flag else 'No litigation evidence found (not proof of a clean record)'} from {len(flags)} risk flags + {len(research_findings)} research findings",
             "sector_growth": f"Derived from {len(industry_findings)} industry research findings" if industry_findings else "Default (no industry data)",
-            "promoter_risk_score": f"Max risk from {len(promoter_analyses)} promoter analyses" if promoter_analyses else "Default (no promoter data)",
+            "promoter_risk_score": promoter_source,
             "years_in_business": f"Computed from incorporation date: {company.incorporation_date}" if company and company.incorporation_date else "Default (10 years)",
             "interest_coverage": f"Computed as EBITDA/interest_expense",
             "revenue_growth": "Default (historical data not available)",
@@ -283,11 +294,11 @@ class RiskScoringService:
         flags = db.query(RiskFlag).filter(RiskFlag.company_id == company_id).all()
         litigation_flag = 1 if any(f.flag_type == "litigation" for f in flags) else 0
 
-        research_findings = db.query(ResearchFinding).filter(
+        research_findings = sourced_only(db.query(ResearchFinding).filter(
             ResearchFinding.company_id == company_id,
             ResearchFinding.category.in_(["litigation", "npa_default"]),
             ResearchFinding.sentiment == "negative",
-        ).all()
+        ).all())
         if research_findings:
             litigation_flag = 1
 
@@ -297,13 +308,7 @@ class RiskScoringService:
             .filter(PromoterAnalysis.company_id == company_id)
             .all()
         )
-        promoter_risk = 0.0
-        if promoter_analyses:
-            risk_scores = []
-            for p in promoter_analyses:
-                score = {"low": 0.1, "medium": 0.4, "high": 0.7, "critical": 0.9}
-                risk_scores.append(score.get(p.risk_level.value if p.risk_level else "low", 0.1))
-            promoter_risk = max(risk_scores)
+        promoter_risk, promoter_source = _promoter_risk(promoter_analyses)
 
         # Years in business
         years_in_business = 10
@@ -321,10 +326,10 @@ class RiskScoringService:
 
         # Sector growth from research
         sector_growth = 0.05
-        industry_findings = db.query(ResearchFinding).filter(
+        industry_findings = sourced_only(db.query(ResearchFinding).filter(
             ResearchFinding.company_id == company_id,
             ResearchFinding.category == "industry",
-        ).all()
+        ).all())
         if industry_findings:
             positive = sum(1 for f in industry_findings if f.sentiment == "positive")
             negative = sum(1 for f in industry_findings if f.sentiment == "negative")
@@ -359,9 +364,9 @@ class RiskScoringService:
             "debt_ratio": "Estimated default (no financial extraction)",
             "current_ratio": "Estimated default (no financial extraction)",
             "gst_filings": "Assumed regular (no GST data available)",
-            "litigation_flag": f"{'Litigation detected' if litigation_flag else 'No litigation detected'} from {len(flags)} risk flags + {len(research_findings)} research findings",
+            "litigation_flag": f"{'Litigation detected' if litigation_flag else 'No litigation evidence found (not proof of a clean record)'} from {len(flags)} risk flags + {len(research_findings)} research findings",
             "sector_growth": f"Derived from {len(industry_findings)} industry research findings" if industry_findings else "Default (no industry data)",
-            "promoter_risk_score": f"Max risk from {len(promoter_analyses)} promoter analyses" if promoter_analyses else "Default (no promoter data)",
+            "promoter_risk_score": promoter_source,
             "years_in_business": f"Computed from incorporation date: {company.incorporation_date}" if company and company.incorporation_date else "Default (10 years)",
             "interest_coverage": "Estimated default (no financial extraction)",
             "revenue_growth": "Estimated default (no financial extraction)",
@@ -382,6 +387,9 @@ class RiskScoringService:
         if isinstance(shap_values, list):
             # TreeExplainer binary classification — use class 1 (default)
             sv = shap_values[1][0]
+        elif shap_values.ndim == 3:
+            # Newer SHAP versions: (n_samples, n_features, n_classes)
+            sv = shap_values[0, :, 1]
         elif shap_values.ndim == 2:
             # LinearExplainer or single-output — first sample
             sv = shap_values[0]
@@ -439,12 +447,14 @@ class RiskScoringService:
         }
 
     def _determine_risk_level(self, probability: float) -> RiskLevel:
-        """Map probability of default to risk level per RBI risk-grading framework."""
-        if probability < 0.15:
+        """Map probability of default to a risk level, relative to the reject cutoff.
+        The bands keep their earlier proportions (15/35/60) but follow the tuned cutoff,
+        because the model's probabilities rarely go above 50%."""
+        if probability < self.reject_cutoff * 0.25:
             return RiskLevel.LOW
-        elif probability < 0.35:
+        elif probability < self.reject_cutoff * 0.58:
             return RiskLevel.MEDIUM
-        elif probability < 0.60:
+        elif probability < self.reject_cutoff:
             return RiskLevel.HIGH
         else:
             return RiskLevel.CRITICAL
@@ -496,8 +506,11 @@ class RiskScoringService:
         flags = db.query(RiskFlag).filter(RiskFlag.company_id == company_id).all()
 
         # Character — integrity and willingness to repay
-        character_score = 8
+        assessed = [p for p in promoter_analyses if p.risk_level]
+        character_score = 8 if assessed else 5
         character_reasons = []
+        if not assessed:
+            character_reasons.append("No data found on promoters. Character not verified; neutral score used.")
         if any(p.fraud_flag for p in promoter_analyses):
             character_score -= 3
             character_reasons.append("Fraud flag detected in promoter background (-3)")
@@ -511,7 +524,7 @@ class RiskScoringService:
             character_score -= 1
             character_reasons.append(f"Irregular GST filing ({int(features.get('gst_filings', 12))}/12 months) (-1)")
         if not character_reasons:
-            character_reasons.append("No adverse promoter findings. Clean compliance track record.")
+            character_reasons.append("No adverse findings for the promoters assessed.")
         character_score = max(1, character_score)
 
         # Capacity — ability to repay
@@ -639,13 +652,16 @@ class RiskScoringService:
         company = db.query(Company).filter(Company.id == company_id).first()
         company_name = company.name if company else "the company"
         flags = db.query(RiskFlag).filter(RiskFlag.company_id == company_id).all()
-        research = db.query(ResearchFinding).filter(ResearchFinding.company_id == company_id).all()
+        research = sourced_only(
+            db.query(ResearchFinding).filter(ResearchFinding.company_id == company_id).all()
+        )
 
         # Build context for narrative generation
         context = {
             "company_name": company_name,
             "industry": company.industry if company else "N/A",
             "probability_of_default": f"{probability:.2%}",
+            "reject_cutoff": f"{self.reject_cutoff:.2%}",
             "risk_level": risk_level.value,
             "decision": decision["decision"].value,
             "loan_limit": decision["loan_limit"],
@@ -704,7 +720,10 @@ Structure your narrative as:
 - Clear decision with rationale, loan terms, and conditions/covenants if applicable
 
 Use Indian financial terminology. Reference RBI norms where relevant.
-Be specific with numbers. Explain the reasoning chain, not just conclusions."""),
+Be specific with numbers. Explain the reasoning chain, not just conclusions.
+
+Use only the data given. Where it is missing or marked as a default, write "No data found".
+Never fill a section from your own knowledge, and never change the decision given."""),
             ("human", "Generate the credit assessment narrative for:\n{context}"),
         ])
 

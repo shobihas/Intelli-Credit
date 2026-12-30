@@ -207,7 +207,53 @@ The credit risk model uses:
 
 Features: revenue, profit margin, debt ratio, current ratio, GST filings, litigation flags, sector growth, promoter risk, years in business, interest coverage, revenue growth, cash flow status.
 
-The best model is automatically selected based on AUC-ROC score.
+The best model is chosen by cross-validated AUC on the training split. The test split is only used for reporting.
+
+**The training data is synthetic.** `generate_data.py` creates 2,000 made-up companies. The results below show how the method behaves, not how it would perform on real loans.
+
+### Reject cutoff
+
+Only about 8% of companies in the data default, so a model can be 92% accurate and still miss every defaulter. The cutoff is therefore chosen by cost, not by accuracy. It assumes a missed default costs 10 times as much as turning away a good loan (`MISSED_DEFAULT_COST` in `train_model.py`). That ratio is an assumption and should be replaced with real loss figures.
+
+Logistic regression on the 400-company test split (31 defaulters), AUC 0.81:
+
+| | Default 50% cutoff | Tuned 8% cutoff |
+|---|---|---|
+| Defaulters caught (recall) | 0 of 31 (0%) | 21 of 31 (68%) |
+| Good loans rejected | 2 of 369 | 96 of 369 |
+| Precision | 0% | 18% |
+| Accuracy | 92% | 74% |
+
+The app used to reject only at 60% risk or more, which this model never reached (its highest test prediction was 55%). Most rejections at the new cutoff are good loans, so a person should review them. Full figures are in `backend/app/ml/plots/model_metrics.json`.
+
+## Handling Missing Data
+
+- Research findings are saved only with the web page they came from. If search returns nothing, the app says "No data found"; the LLM is not asked to fill the gap.
+- Promoter names come only from the user or the uploaded documents, never from the LLM.
+- A promoter with no evidence is "not assessed" and gets a neutral score, not a low-risk one.
+- The ML score sets the final decision. The final agent sees that score and gives its own opinion; if the two differ, the case is marked for human review.
+
+An LLM can still misread a real source, so check the linked pages before relying on a finding.
+
+## Tests and Evaluation
+
+```bash
+cd backend
+pip install pytest
+python -m pytest tests                              # no API keys or database needed
+python -m app.ml.train_model                        # retrains and rewrites model_metrics.json
+python -m evals.run_extraction_eval --mode regex    # offline fallback extractor
+python -m evals.run_extraction_eval --mode llm      # main LLM extractor, needs GROQ_API_KEY
+```
+
+Fallback extractor (used when the LLM call fails), on made-up documents with hand-written answers:
+
+| Documents | Before | After |
+|---|---|---|
+| Used while fixing the patterns (8) | 16 of 31 fields, 1 invented | 31 of 31, 0 invented |
+| Written afterwards, not tuned on (5) | 8 of 17 fields | 14 of 17, 0 invented |
+
+The LLM extractor has not been measured yet.
 
 ## Project Structure
 

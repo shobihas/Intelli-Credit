@@ -310,22 +310,30 @@ ADDITIONAL FINANCIAL STATEMENT EXTRACTION:
         """Enhanced regex-based fallback extraction for Indian documents."""
         data = {}
 
-        # Indian-format number: 1,23,45,678.00 or 12,34,567
-        indian_num = r'[\d,]+\.?\d*'
+        # A value must follow its label directly. Only these fillers may sit between them,
+        # so a label mentioned in ordinary prose does not pick up an unrelated number.
+        filler = (
+            r"(?:[\s:|/]|[-–](?=\s)|\((?!\s*\d)[^()\n]{0,30}\)|\bfrom\s+operations\b|\bfor\s+the\s+year\b"
+            r"|\b(?:of|was|is|at|to|stood|reduced)\b|₹|\bINR\b|\bRs\b\.?)*"
+        )
+        # "Note" column in a balance sheet: a small number set apart by wide spacing
+        note = r"(?:\d{1,2}(?:\([a-z]\))?[ \t]{2,})?"
+        # Indian-format number (1,23,45,678.00). "(62.35)" and "-62.35" are negative.
+        number = r"(\(\s*|[-−])?(\d[\d,]*(?:\.\d+)?)(?![\d,]*\d|\.\d|\s*%)"
 
-        patterns = {
-            "revenue": rf"(?:revenue|turnover|sales|total\s+income)[\s:]*(?:Rs\.?|INR|₹)?\s*({indian_num})",
-            "net_profit": rf"(?:net\s*profit|PAT|profit\s*after\s*tax)[\s:]*(?:Rs\.?|INR|₹)?\s*({indian_num})",
-            "total_assets": rf"(?:total\s*assets)[\s:]*(?:Rs\.?|INR|₹)?\s*({indian_num})",
-            "total_liabilities": rf"(?:total\s*liabilities)[\s:]*(?:Rs\.?|INR|₹)?\s*({indian_num})",
-            "total_debt": rf"(?:total\s*debt|total\s*borrowings)[\s:]*(?:Rs\.?|INR|₹)?\s*({indian_num})",
-            "ebitda": rf"(?:EBITDA|earnings\s+before)[\s:]*(?:Rs\.?|INR|₹)?\s*({indian_num})",
-            "shareholders_equity": rf"(?:shareholders?\s*equity|net\s*worth)[\s:]*(?:Rs\.?|INR|₹)?\s*({indian_num})",
-            "interest_expense": rf"(?:interest\s*(?:expense|cost)|finance\s*cost)[\s:]*(?:Rs\.?|INR|₹)?\s*({indian_num})",
+        labels = {
+            "revenue": r"\b(?:revenue|turnover|sales|total\s+income)\b",
+            "net_profit": r"\b(?:net\s*profit|PAT|profit\s*after\s*tax)\b",
+            "total_assets": r"\btotal\s*assets\b",
+            "total_liabilities": r"\btotal\s*liabilities\b",
+            "total_debt": r"\b(?:total\s*debt|total\s*borrowings)\b",
+            "ebitda": r"\bEBITDA\b",
+            "shareholders_equity": r"\b(?:shareholders?['’]?\s*(?:equity|funds?)|net\s*worth)\b",
+            "interest_expense": r"\b(?:interest\s*(?:expenses?|costs?)|finance\s*costs?)\b",
         }
 
         # CIBIL score extraction
-        cibil_match = re.search(r'(?:CIBIL|credit)\s*score[\s:]*(\d{3})', text, re.IGNORECASE)
+        cibil_match = re.search(r'(?:CIBIL|credit)\s*score(?:\s+is|\s+of)?[\s:]*(\d{3})\b', text, re.IGNORECASE)
         if cibil_match:
             data["cibil_score"] = int(cibil_match.group(1))
 
@@ -340,17 +348,21 @@ ADDITIONAL FINANCIAL STATEMENT EXTRACTION:
             data["gst_filings_count"] = len(set(gst_periods))
 
         # NPA/SMA classification
-        sma_match = re.search(r'(SMA-[012]|substandard|doubtful|loss\s+asset|NPA)', text, re.IGNORECASE)
+        # "NPA" alone is not enough: "NPA history: Nil" is a clean record
+        sma_match = re.search(
+            r'(SMA-[012]|substandard|doubtful|loss\s+asset'
+            r'|(?<=classified as )NPA|(?<=classification: )NPA)', text, re.IGNORECASE)
         if sma_match:
             data["npa_classification"] = sma_match.group(1).lower()
 
-        for field, pattern in patterns.items():
-            match = re.search(pattern, text, re.IGNORECASE)
-            if match:
-                try:
-                    data[field] = float(match.group(1).replace(",", ""))
-                except ValueError:
-                    pass
+        for field, label in labels.items():
+            for match in re.finditer(label + filler + note + number, text, re.IGNORECASE):
+                sign, digits = match.groups()
+                if re.fullmatch(r"(?:19|20)\d{2}", digits):
+                    continue  # a year, not an amount
+                value = float(digits.replace(",", ""))
+                data[field] = -value if sign else value
+                break
 
         return data
 

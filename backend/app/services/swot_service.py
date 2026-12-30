@@ -14,6 +14,7 @@ from langchain_core.output_parsers import StrOutputParser
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
+from app.services.evidence import sourced_only
 from app.models.models import (
     Company, FinancialMetric, RiskFlag, ResearchFinding,
     PromoterAnalysis, RiskScore, SWOTAnalysis,
@@ -47,7 +48,9 @@ class SWOTAnalysisService:
             .all()
         )
         risk_flags = db.query(RiskFlag).filter(RiskFlag.company_id == company_id).all()
-        research = db.query(ResearchFinding).filter(ResearchFinding.company_id == company_id).all()
+        research = sourced_only(
+            db.query(ResearchFinding).filter(ResearchFinding.company_id == company_id).all()
+        )
         promoters = db.query(PromoterAnalysis).filter(PromoterAnalysis.company_id == company_id).all()
         risk_score = (
             db.query(RiskScore)
@@ -162,7 +165,7 @@ class SWOTAnalysisService:
 
     def _build_research_context(self, research) -> str:
         if not research:
-            return "No research intelligence available."
+            return "No data found."
         items = []
         for r in research[:10]:
             items.append(
@@ -173,7 +176,7 @@ class SWOTAnalysisService:
 
     def _build_promoter_context(self, promoters) -> str:
         if not promoters:
-            return "No promoter analysis available."
+            return "No data found."
         items = []
         for p in promoters:
             flags = []

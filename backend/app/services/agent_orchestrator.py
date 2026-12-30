@@ -22,6 +22,8 @@ from langgraph.graph import StateGraph, END
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
+from app.services.evidence import is_web_source
+from app.services.risk_scoring_service import risk_scoring_service
 from app.models.models import (
     Company, Document, FinancialMetric, ResearchFinding,
     PromoterAnalysis, RiskFlag, RiskScore, RiskLevel,
@@ -220,14 +222,14 @@ def research_agent(state: AgentState, db: Session) -> dict:
         db.query(ResearchFinding)
         .filter(ResearchFinding.company_id == company_id)
         .order_by(ResearchFinding.created_at.desc())
-        .limit(20)
         .all()
     )
+    findings = [f for f in findings if is_web_source(f.source_url)][:20]
 
     if not findings:
         return {
             "research_summary": {"status": "no_data", "findings_count": 0},
-            "agent_logs": [{"agent": "ResearchAgent", "status": "complete", "message": "No research data. Run research agent first.", "timestamp": datetime.utcnow().isoformat()}],
+            "agent_logs": [{"agent": "ResearchAgent", "status": "complete", "message": "No data found: there are no web-sourced research findings.", "timestamp": datetime.utcnow().isoformat()}],
             "current_step": "research",
         }
 
@@ -298,7 +300,7 @@ def promoter_agent(state: AgentState, db: Session) -> dict:
     if not promoters:
         return {
             "promoter_summary": {"status": "no_data", "promoter_count": 0},
-            "agent_logs": [{"agent": "PromoterAgent", "status": "complete", "message": "No promoter analysis data found.", "timestamp": datetime.utcnow().isoformat()}],
+            "agent_logs": [{"agent": "PromoterAgent", "status": "complete", "message": "No data found: no promoters have been analysed.", "timestamp": datetime.utcnow().isoformat()}],
             "current_step": "promoters",
         }
 
@@ -307,7 +309,7 @@ def promoter_agent(state: AgentState, db: Session) -> dict:
         promoter_data.append({
             "name": p.promoter_name,
             "designation": p.designation,
-            "risk_level": p.risk_level.value if p.risk_level else "unknown",
+            "risk_level": p.risk_level.value if p.risk_level else "not assessed (no data found)",
             "bankruptcy_flag": p.bankruptcy_flag,
             "fraud_flag": p.fraud_flag,
             "regulatory_violation": p.regulatory_violation_flag,
@@ -426,14 +428,70 @@ def warning_agent(state: AgentState, db: Session) -> dict:
 
 # ── Agent Node: Final Risk Verdict ──
 
+def _get_ml_score(company_id: str, db: Session) -> Optional[Dict[str, Any]]:
+    """Latest saved ML score, the one the dashboard and report show. Scores the company if there is none."""
+    def latest():
+        return (
+            db.query(RiskScore)
+            .filter(RiskScore.company_id == company_id)
+            .order_by(RiskScore.created_at.desc())
+            .first()
+        )
+
+    score = latest()
+    if score is None:
+        try:
+            risk_scoring_service.calculate_risk_score(company_id, db)
+            score = latest()
+        except Exception as e:
+            logger.error(f"ML score unavailable for the final agent: {e}")
+            db.rollback()
+    if score is None or score.decision is None:
+        return None
+    return {
+        "probability_of_default": round(score.probability_of_default, 4),
+        "risk_level": score.risk_level.value if score.risk_level else None,
+        "decision": score.decision.value,
+        "factors_raising_risk": score.negative_factors or [],
+        "factors_lowering_risk": score.positive_factors or [],
+    }
+
+
+def _reconcile_verdict(verdict: Dict[str, Any], ml_score: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+    """Make one decision. The ML score decides; the agent's own opinion is kept beside it,
+    and any disagreement goes to a person instead of showing as a second verdict."""
+    opinion = str(verdict.get("credit_verdict") or "").strip().lower().replace(" ", "_") or None
+    verdict["agent_opinion"] = opinion
+    verdict["ml_score"] = ml_score
+    if ml_score is None:
+        verdict["credit_verdict"] = "needs_human_review"
+        verdict["needs_human_review"] = True
+        verdict["review_reason"] = "No ML risk score was available, so no automatic decision was made."
+        return verdict
+
+    verdict["credit_verdict"] = ml_score["decision"]
+    verdict["risk_rating"] = ml_score["risk_level"]
+    verdict["needs_human_review"] = opinion != ml_score["decision"]
+    if verdict["needs_human_review"]:
+        verdict["review_reason"] = (
+            f"The ML score says {ml_score['decision'].replace('_', ' ')}, "
+            f"the agent says {(opinion or 'nothing readable').replace('_', ' ')}."
+        )
+    return verdict
+
+
 def risk_verdict_agent(state: AgentState, db: Session) -> dict:
-    """Final agent that synthesizes all previous agent outputs into a credit verdict."""
+    """Final agent that weighs all agent reports against the ML score and gives one verdict."""
     llm = _get_llm()
+    ml_score = _get_ml_score(state["company_id"], db)
 
     prompt = ChatPromptTemplate.from_messages([
         ("system",
          "You are the Senior Credit Decision Agent at an Indian bank. "
-         "You receive analysis from 5 specialist agents and must produce a final credit verdict. "
+         "You receive analysis from 5 specialist agents and a machine-learning risk score. "
+         "The ML score sets the decision. Give your own verdict on the same evidence; "
+         "if it differs from the ML decision, explain exactly why so a person can review it. "
+         "Use only the reports given. Where a report has no data, say 'No data found'. "
          "Apply the Five Cs framework, RBI IRAC norms, and bank-level underwriting standards. "
          "Your decision must be defensible and walk through the reasoning step-by-step."),
         ("human",
@@ -443,6 +501,7 @@ def risk_verdict_agent(state: AgentState, db: Session) -> dict:
          "=== RESEARCH AGENT REPORT ===\n{research_report}\n\n"
          "=== PROMOTER AGENT REPORT ===\n{promoter_report}\n\n"
          "=== WARNING AGENT REPORT ===\n{warning_report}\n\n"
+         "=== ML RISK SCORE ===\n{ml_report}\n\n"
          "Return a JSON with:\n"
          '{{"credit_verdict": "approve/approve_with_conditions/reject", '
          '"confidence_level": 0-100, '
@@ -463,9 +522,11 @@ def risk_verdict_agent(state: AgentState, db: Session) -> dict:
         "research_report": json.dumps(state.get("research_summary", {}), indent=2, default=str),
         "promoter_report": json.dumps(state.get("promoter_summary", {}), indent=2, default=str),
         "warning_report": json.dumps(state.get("warning_summary", {}), indent=2, default=str),
+        "ml_report": json.dumps(ml_score, indent=2) if ml_score else "No data found",
     })
 
-    verdict = _parse_json(raw) or {"credit_verdict": "reject", "reasoning_walkthrough": raw[:500]}
+    verdict = _parse_json(raw) or {"reasoning_walkthrough": raw[:500]}
+    verdict = _reconcile_verdict(verdict, ml_score)
     verdict["status"] = "complete"
 
     return {
@@ -473,7 +534,8 @@ def risk_verdict_agent(state: AgentState, db: Session) -> dict:
         "agent_logs": [{
             "agent": "RiskVerdictAgent",
             "status": "complete",
-            "message": f"Verdict: {verdict.get('credit_verdict', 'N/A').upper()} | Confidence: {verdict.get('confidence_level', 'N/A')}%",
+            "message": f"Verdict: {verdict.get('credit_verdict', 'N/A').upper()} | Agent confidence: {verdict.get('confidence_level', 'N/A')}%"
+                       + (" | NEEDS HUMAN REVIEW" if verdict["needs_human_review"] else ""),
             "timestamp": datetime.utcnow().isoformat(),
         }],
         "current_step": "risk_verdict",

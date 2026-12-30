@@ -19,6 +19,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.models.models import ResearchFinding
+from app.services.evidence import is_web_source
 
 logger = logging.getLogger(__name__)
 settings = get_settings() 
@@ -87,12 +88,15 @@ class ResearchIntelligenceService:
         company_name: str,
         company_id: str,
         db: Session,
-    ) -> List[Dict[str, Any]]:
+    ) -> Dict[str, Any]:
         """Run full research intelligence pipeline for a company.
         Searches India-specific regulatory, legal, and compliance databases.
-        Falls back to GPT knowledge if web search is unavailable."""
+
+        Every finding comes from a web page and keeps its URL. If search returns
+        nothing the result is "no_data": the LLM is never asked to fill the gap
+        from its own knowledge, because those findings feed the risk score."""
         findings = []
-        web_search_failures = 0
+        empty_queries = 0
         total_queries = 0
 
         for category, query_templates in INDIA_RESEARCH_QUERIES.items():
@@ -103,13 +107,16 @@ class ResearchIntelligenceService:
                     search_results = self._search_web(query)
 
                     if not search_results:
-                        web_search_failures += 1
+                        empty_queries += 1
                         continue
 
                     # Add delay between queries to avoid rate limiting
                     time.sleep(2)
 
                     for result in search_results[:3]:
+                        if not is_web_source(result.get("link")):
+                            continue
+
                         content = self._scrape_page(result.get("link", ""))
                         if not content:
                             content = result.get("snippet", "")
@@ -141,20 +148,21 @@ class ResearchIntelligenceService:
                         db.add(db_finding)
 
                 except Exception as e:
-                    web_search_failures += 1
+                    empty_queries += 1
                     logger.error(f"Research query failed for '{query}': {e}")
 
-        # If most web searches failed, use GPT knowledge as fallback
-        if web_search_failures >= total_queries * 0.7 and len(findings) < 3:
-            logger.info(f"Web search mostly failed ({web_search_failures}/{total_queries}). Using GPT knowledge fallback.")
-            gpt_findings = self._generate_gpt_research(company_name, company_id)
-            for finding in gpt_findings:
-                findings.append(finding)
-                db_finding = ResearchFinding(**finding)
-                db.add(db_finding)
-
         db.commit()
-        return findings
+        if not findings:
+            logger.warning(
+                f"No data found for {company_name}: "
+                f"{empty_queries}/{total_queries} searches returned nothing"
+            )
+        return {
+            "status": "ok" if findings else "no_data",
+            "findings": findings,
+            "total_queries": total_queries,
+            "empty_queries": empty_queries,
+        }
 
     def _search_web(self, query: str) -> List[Dict[str, Any]]:
         """Search the web using SerpAPI, with DuckDuckGo HTML fallback."""
@@ -203,66 +211,6 @@ class ResearchIntelligenceService:
             return results
         except Exception as e:
             logger.error(f"DDGS fallback search failed: {e}")
-            return []
-
-    def _generate_gpt_research(
-        self, company_name: str, company_id: str
-    ) -> List[Dict[str, Any]]:
-        """Generate research intelligence using GPT's training knowledge when web search is unavailable."""
-        categories = list(INDIA_RESEARCH_QUERIES.keys())
-        prompt = ChatPromptTemplate.from_messages([
-            ("system", """You are an Indian corporate credit research analyst with deep expertise in
-Indian regulatory frameworks (RBI, SEBI, MCA, GST, NCLT, DRT, SARFAESI).
-
-Based on your knowledge, provide a comprehensive credit risk research report for the company.
-Cover these categories: {categories}
-
-For each finding, provide:
-- category: one of {categories}
-- title: brief finding title
-- summary: 2-3 sentence summary with specific Indian regulatory/legal context
-- sentiment: positive, negative, or neutral
-- relevance: 0.0-1.0 relevance to credit risk assessment
-
-Return a JSON array of findings. Include 6-10 findings covering different categories.
-If you have no specific knowledge about the company, provide general industry/sector risk factors.
-
-Example: [{{"category": "regulatory", "title": "...", "summary": "...", "sentiment": "negative", "relevance": 0.7}}]
-
-Respond with ONLY the JSON array, no markdown fencing."""),
-            ("human", "Company: {company_name}\nProvide credit risk research findings."),
-        ])
-
-        try:
-            formatted = prompt.format_messages(
-                company_name=company_name,
-                categories=", ".join(categories),
-            )
-            response = self.llm.invoke(formatted)
-            raw = response.content.strip()
-
-            # Strip markdown code fences if present
-            json_match = re.search(r'```(?:json)?\s*([\s\S]*?)```', raw)
-            if json_match:
-                raw = json_match.group(1).strip()
-
-            gpt_findings = json.loads(raw)
-            findings = []
-            for f in gpt_findings:
-                findings.append({
-                    "company_id": company_id,
-                    "category": f.get("category", "industry"),
-                    "title": f.get("title", "GPT Research Finding"),
-                    "summary": f.get("summary", ""),
-                    "source_url": "GPT Knowledge Base",
-                    "sentiment": f.get("sentiment", "neutral"),
-                    "relevance_score": float(f.get("relevance", 0.5)),
-                    "raw_content": None,
-                })
-            logger.info(f"GPT knowledge fallback generated {len(findings)} findings for {company_name}")
-            return findings
-        except Exception as e:
-            logger.error(f"GPT research fallback failed: {e}")
             return []
 
     def _scrape_page(self, url: str) -> Optional[str]:
@@ -318,6 +266,9 @@ Indian regulatory frameworks (RBI, SEBI, MCA, GST, NCLT, DRT).
 Analyze the following web content about {company_name} in the context of {category} risk assessment.
 
 {context_note}
+
+Use only the web content below. Do not add facts, names, dates or amounts from your own
+knowledge. If the content is not about {company_name} or its sector, set relevance to 0.0.
 
 Provide:
 1. A concise 2-3 sentence summary of the key finding, noting specific Indian regulatory/legal context

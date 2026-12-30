@@ -15,9 +15,18 @@ from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.models.models import ResearchFinding
+from app.services.evidence import is_web_source
+from app.services.research_service import research_intelligence_service
 
 logger = logging.getLogger(__name__)
 settings = get_settings()
+
+# Web searches that supply the evidence for each specialist
+SEARCH_QUERIES = {
+    "news": ['"{company}" news results India', '"{company}" fraud OR contract OR expansion India'],
+    "regulatory": ['"{company}" SEBI OR RBI OR NCLT OR DRT order India', '"{company}" GST OR MCA penalty India'],
+    "industry": ["{industry} sector outlook India credit risk"],
+}
 
 # ── Agent Prompt Templates ──
 ## Each prompt instructs the LLM to return ONLY a valid JSON array/object with specific fields for structured parsing.
@@ -33,8 +42,12 @@ NEWS_ANALYST_PROMPT = ChatPromptTemplate.from_messages([
      "Research and compile the latest news about {company_name} from Indian business media. "
      "Look for: financial results, management changes, major contracts, expansions, "
      "controversies, fraud allegations, and market sentiment.\n\n"
-     "Return ONLY a valid JSON array of 3-5 findings:\n"
-     '[{{"title": "...", "summary": "2-3 sentences", "sentiment": "positive/negative/neutral", '
+     "Use only the numbered web sources below. Do not add facts from your own knowledge. "
+     "Each finding must give the number of the source it came from in \"source\". "
+     "If the sources contain nothing relevant, return [].\n\n"
+     "WEB SOURCES:\n{sources}\n\n"
+     "Return ONLY a valid JSON array of up to 5 findings:\n"
+     '[{{"source": 1, "title": "...", "summary": "2-3 sentences", "sentiment": "positive/negative/neutral", '
      '"relevance": 0.0-1.0, "category": "news"}}]'),
 ])
 
@@ -48,8 +61,12 @@ REGULATORY_ANALYST_PROMPT = ChatPromptTemplate.from_messages([
      "Investigate {company_name} for any regulatory actions, legal proceedings, or compliance issues in India. "
      "Check for: SEBI orders, RBI penalties, NCLT proceedings, DRT cases, GST demands, "
      "MCA defaults, wilful defaulter status, SARFAESI actions, and environmental violations.\n\n"
-     "Return ONLY a valid JSON array of 3-5 findings:\n"
-     '[{{"title": "...", "summary": "2-3 sentences", "sentiment": "positive/negative/neutral", '
+     "Use only the numbered web sources below. Do not add facts from your own knowledge. "
+     "Each finding must give the number of the source it came from in \"source\". "
+     "If the sources contain nothing relevant, return [].\n\n"
+     "WEB SOURCES:\n{sources}\n\n"
+     "Return ONLY a valid JSON array of up to 5 findings:\n"
+     '[{{"source": 1, "title": "...", "summary": "2-3 sentences", "sentiment": "positive/negative/neutral", '
      '"relevance": 0.0-1.0, "category": "regulatory"}}]'),
 ])
 
@@ -63,8 +80,12 @@ SECTOR_ANALYST_PROMPT = ChatPromptTemplate.from_messages([
      "Analyze the {industry} sector in India and its implications for {company_name}'s creditworthiness. "
      "Cover: sector growth outlook, regulatory changes, competition, commodity price impact, "
      "government policy support/headwinds, and key risk factors.\n\n"
-     "Return ONLY a valid JSON array of 2-3 findings:\n"
-     '[{{"title": "...", "summary": "2-3 sentences", "sentiment": "positive/negative/neutral", '
+     "Use only the numbered web sources below. Do not add facts from your own knowledge. "
+     "Each finding must give the number of the source it came from in \"source\". "
+     "If the sources contain nothing relevant, return [].\n\n"
+     "WEB SOURCES:\n{sources}\n\n"
+     "Return ONLY a valid JSON array of up to 3 findings:\n"
+     '[{{"source": 1, "title": "...", "summary": "2-3 sentences", "sentiment": "positive/negative/neutral", '
      '"relevance": 0.0-1.0, "category": "industry"}}]'),
 ])
 
@@ -73,7 +94,8 @@ SYNTHESIS_PROMPT = ChatPromptTemplate.from_messages([
      "You are a senior credit analyst at an Indian bank. You take news, regulatory, "
      "and sector research and distill it into actionable credit risk insights. "
      "You classify findings by severity and relate them to the Five Cs of credit. "
-     "You are familiar with RBI IRAC norms and NPA classification."),
+     "You are familiar with RBI IRAC norms and NPA classification. "
+     "Use only the findings given. Where a section says 'No data found', say so."),
     ("human",
      "Review all research gathered about {company_name} and create a synthesized credit risk summary.\n\n"
      "NEWS FINDINGS:\n{news_findings}\n\n"
@@ -146,6 +168,52 @@ class CrewAIResearchService:
         chain = prompt_template | self._get_llm() | StrOutputParser()
         return chain.invoke(variables)
 
+    def _collect_sources(self, category: str, company_name: str, industry: str) -> List[Dict[str, str]]:
+        """Search the web for one specialist. Returns unique results that have a URL."""
+        sources, seen = [], set()
+        for template in SEARCH_QUERIES[category]:
+            query = template.replace("{company}", company_name).replace("{industry}", industry)
+            for result in research_intelligence_service._search_web(query):
+                url = result.get("link", "")
+                if not is_web_source(url) or url in seen or not result.get("snippet"):
+                    continue
+                seen.add(url)
+                sources.append({
+                    "url": url, "title": result.get("title", ""), "snippet": result["snippet"],
+                })
+        return sources[:8]
+
+    def _run_specialist(
+        self, prompt_template, category: str, sources: List[Dict[str, str]], variables: dict
+    ) -> List[Dict[str, Any]]:
+        """Run one specialist over its sources. Findings that don't cite one are dropped."""
+        if not sources:
+            return []
+        listing = "\n".join(
+            f"[{i}] {s['title']}: {s['snippet']}" for i, s in enumerate(sources, 1)
+        )
+        raw = self._run_chain(prompt_template, {**variables, "sources": listing})
+        findings = []
+        for item in _parse_json_array(raw):
+            try:
+                number = int(item.get("source"))
+            except (TypeError, ValueError):
+                number = 0
+            if not 1 <= number <= len(sources):
+                logger.warning(f"Dropped {category} finding without a valid source: {item.get('title')}")
+                continue
+            source = sources[number - 1]
+            findings.append({
+                "category": category,
+                "title": item.get("title", ""),
+                "summary": item.get("summary", ""),
+                "source_url": source["url"],
+                "sentiment": item.get("sentiment", "neutral"),
+                "relevance_score": float(item.get("relevance", 0.5)),
+                "raw_content": source["snippet"],
+            })
+        return findings
+
     def run_crew_research(
         self,
         company_name: str,
@@ -162,54 +230,43 @@ class CrewAIResearchService:
         try:
             logger.info(f"Starting multi-agent research for {company_name}")
 
-            # ── Run specialist chains ──
-            news_raw = self._run_chain(
-                NEWS_ANALYST_PROMPT,
-                {"company_name": company_name},
-            )
-            regulatory_raw = self._run_chain(
-                REGULATORY_ANALYST_PROMPT,
-                {"company_name": company_name},
-            )
-            sector_raw = self._run_chain(
-                SECTOR_ANALYST_PROMPT,
-                {"company_name": company_name, "industry": industry},
-            )
+            variables = {"company_name": company_name, "industry": industry}
+            by_category = {}
+            for category, template in (
+                ("news", NEWS_ANALYST_PROMPT),
+                ("regulatory", REGULATORY_ANALYST_PROMPT),
+                ("industry", SECTOR_ANALYST_PROMPT),
+            ):
+                sources = self._collect_sources(category, company_name, industry)
+                by_category[category] = self._run_specialist(template, category, sources, variables)
 
-            # ── Parse specialist outputs ──
-            chain_outputs = [
-                (news_raw, "news"),
-                (regulatory_raw, "regulatory"),
-                (sector_raw, "industry"),
-            ]
+            for findings in by_category.values():
+                for finding in findings:
+                    record = {"company_id": company_id, **finding}
+                    result["findings"].append(record)
+                    db.add(ResearchFinding(**record))
 
-            for raw, category in chain_outputs:
-                parsed_list = _parse_json_array(raw)
-                for finding in parsed_list:
-                    finding_record = {
-                        "company_id": company_id,
-                        "category": finding.get("category", category),
-                        "title": finding.get("title", ""),
-                        "summary": finding.get("summary", ""),
-                        "source_url": finding.get("source_url", ""),
-                        "sentiment": finding.get("sentiment", "neutral"),
-                        "relevance_score": float(finding.get("relevance", 0.5)),
-                        "raw_content": raw[:5000],
-                    }
-                    result["findings"].append(finding_record)
-                    db.add(ResearchFinding(**finding_record))
+            # ── Run synthesis chain, only over sourced findings ──
+            if result["findings"]:
+                def as_text(category):
+                    items = by_category[category]
+                    if not items:
+                        return "No data found"
+                    keys = ("title", "summary", "sentiment", "source_url")
+                    return json.dumps([{k: f[k] for k in keys} for f in items], indent=2)
 
-            # ── Run synthesis chain ──
-            synthesis_raw = self._run_chain(
-                SYNTHESIS_PROMPT,
-                {
-                    "company_name": company_name,
-                    "news_findings": news_raw,
-                    "regulatory_findings": regulatory_raw,
-                    "sector_findings": sector_raw,
-                },
-            )
-            result["synthesis"] = _parse_json_object(synthesis_raw) or {"summary": synthesis_raw[:500]}
+                synthesis_raw = self._run_chain(
+                    SYNTHESIS_PROMPT,
+                    {
+                        "company_name": company_name,
+                        "news_findings": as_text("news"),
+                        "regulatory_findings": as_text("regulatory"),
+                        "sector_findings": as_text("industry"),
+                    },
+                )
+                result["synthesis"] = _parse_json_object(synthesis_raw) or {"summary": synthesis_raw[:500]}
+            else:
+                result["synthesis"] = {"status": "no_data", "summary": "No data found."}
 
             db.commit()
             logger.info(
@@ -220,6 +277,8 @@ class CrewAIResearchService:
         except Exception as e:
             logger.error(f"Multi-agent research failed for {company_name}: {e}")
             db.rollback()
+            # Rolled back, so don't report findings that were never saved
+            result = {"findings": [], "synthesis": {"status": "error", "summary": "Research failed."}}
 
         return result
 

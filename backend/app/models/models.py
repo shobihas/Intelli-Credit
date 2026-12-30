@@ -194,7 +194,8 @@ class PromoterAnalysis(Base):
     regulatory_violation_flag = Column(Boolean, default=False)
     associated_companies = Column(JSON)
     risk_summary = Column(Text)
-    risk_level = Column(SQLEnum(RiskLevel), default=RiskLevel.LOW)
+    # No default: an empty value means the promoter could not be assessed, not low risk
+    risk_level = Column(SQLEnum(RiskLevel))
     sources = Column(JSON)
     created_at = Column(DateTime, default=datetime.utcnow)
 

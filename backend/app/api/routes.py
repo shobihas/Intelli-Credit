@@ -30,6 +30,7 @@ from app.schemas.schemas import (
     ClassificationApproval, SchemaMapping,
     SWOTRequest, SWOTResponse,
 )
+from app.services.evidence import sourced_only
 from app.services.document_service import document_processor
 from app.services.extraction_service import financial_extraction_service
 from app.services.validation_service import financial_validation_service
@@ -270,7 +271,7 @@ def run_research_agent(
     if not company:
         raise HTTPException(status_code=404, detail="Company not found")
 
-    findings = research_intelligence_service.run_research(
+    result = research_intelligence_service.run_research(
         company_name=company.name,
         company_id=str(request.company_id),
         db=db,
@@ -278,8 +279,18 @@ def run_research_agent(
 
     return StatusResponse(
         status="success",
-        message=f"Research completed. Found {len(findings)} intelligence items.",
-        data={"findings_count": len(findings)},
+        message=(
+            f"Research completed. Found {len(result['findings'])} intelligence items."
+            if result["findings"]
+            else "No data found. "
+                 f"{result['empty_queries']} of {result['total_queries']} searches returned nothing."
+        ),
+        data={
+            "status": result["status"],
+            "findings_count": len(result["findings"]),
+            "empty_queries": result["empty_queries"],
+            "total_queries": result["total_queries"],
+        },
     )
 
 
@@ -287,7 +298,7 @@ def run_research_agent(
 def get_research(company_id: str, db: Session = Depends(get_db)):
     """Get research findings for a company."""
     _validate_uuid(company_id)
-    return (
+    return sourced_only(
         db.query(ResearchFinding)
         .filter(ResearchFinding.company_id == company_id)
         .order_by(ResearchFinding.created_at.desc())
@@ -343,7 +354,11 @@ def run_promoter_analysis(
 
     return StatusResponse(
         status="success",
-        message=f"Promoter analysis completed for {len(results)} promoters.",
+        message=(
+            f"Promoter analysis completed for {len(results)} promoters."
+            if results
+            else "No data found: no promoter names in the uploaded documents."
+        ),
         data={"promoters_analyzed": len(results)},
     )
 
@@ -513,7 +528,9 @@ def get_dashboard_summary(company_id: str, db: Session = Depends(get_db)):
         .first()
     )
     flags = db.query(RiskFlag).filter(RiskFlag.company_id == company_id).all()
-    research = db.query(ResearchFinding).filter(ResearchFinding.company_id == company_id).all()
+    research = sourced_only(
+        db.query(ResearchFinding).filter(ResearchFinding.company_id == company_id).all()
+    )
     promoters = db.query(PromoterAnalysis).filter(PromoterAnalysis.company_id == company_id).all()
     risk_score = (
         db.query(RiskScore)

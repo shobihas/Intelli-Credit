@@ -1,0 +1,141 @@
+[
+  {
+    "split": "dev",
+    "name": "simple_statement",
+    "text": "Aravalli Textiles Private Limited\nStatement of Profit and Loss for FY 2023-24 (Rs. in Lakhs)\nRevenue: Rs. 4,520.75\nEBITDA: 610.20\nFinance cost: 142.50\nNet Profit: 268.40\nTotal Assets: 3,905.00\nTotal Borrowings: 1,310.00\nNet Worth: 1,720.60",
+    "truth": {
+      "revenue": 4520.75,
+      "ebitda": 610.2,
+      "interest_expense": 142.5,
+      "net_profit": 268.4,
+      "total_assets": 3905,
+      "total_debt": 1310,
+      "shareholders_equity": 1720.6
+    }
+  },
+  {
+    "split": "dev",
+    "name": "schedule_iii_two_years",
+    "text": "Kaveri Agro Foods Limited\nParticulars                      31.03.2024     31.03.2023\nRevenue from operations          12,845.30      11,020.15\nOther income                         95.10          80.40\nFinance costs                       410.25         398.70\nProfit after tax                    702.45         655.90\nTotal assets                      9,860.00       9,115.50",
+    "truth": {
+      "revenue": 12845.3,
+      "interest_expense": 410.25,
+      "net_profit": 702.45,
+      "total_assets": 9860
+    }
+  },
+  {
+    "split": "dev",
+    "name": "loss_making",
+    "text": "Sahyadri Steel Works Limited - Annual Report extract (Rs. in Crores)\nTotal income                  845.60\nNet profit / (loss)          (62.35)\nTotal liabilities             710.00\nNet worth                     118.25",
+    "truth": {
+      "revenue": 845.6,
+      "net_profit": -62.35,
+      "total_liabilities": 710,
+      "shareholders_equity": 118.25
+    }
+  },
+  {
+    "split": "dev",
+    "name": "credit_report",
+    "text": "CIBIL Commercial Credit Report - Deccan Polymers LLP\nCIBIL Rank: 4\nCredit Score: 712\nAsset classification: SMA-1\nThe borrower had no revenue disputes in 2023.",
+    "truth": {
+      "cibil_rank": 4,
+      "cibil_score": 712,
+      "npa_classification": "sma-1"
+    }
+  },
+  {
+    "split": "dev",
+    "name": "crore_prose",
+    "text": "Board's Report, Nilgiri Pharma Limited, FY 2022-23.\nTurnover of Rs. 1,240.50 crore was achieved during the year. Net profit stood at Rs. 96.20 crore.\nEBITDA was Rs. 188.75 crore. Total debt was reduced to Rs. 305.00 crore.",
+    "truth": {
+      "revenue": 1240.5,
+      "net_profit": 96.2,
+      "ebitda": 188.75,
+      "total_debt": 305
+    }
+  },
+  {
+    "split": "dev",
+    "name": "balance_sheet_notes",
+    "text": "Godavari Logistics Private Limited\nParticulars              Note     FY 2023-24     FY 2022-23\nRevenue from operations   21       6,310.40       5,870.00\nFinance costs             26         188.90         201.35\nTotal assets                       5,440.10       5,102.80\nShareholders' equity       3       2,015.75       1,870.20",
+    "truth": {
+      "revenue": 6310.4,
+      "interest_expense": 188.9,
+      "total_assets": 5440.1,
+      "shareholders_equity": 2015.75
+    }
+  },
+  {
+    "split": "dev",
+    "name": "loss_with_minus",
+    "text": "Vindhya Cement Limited (INR in Lakhs)\nTotal Income - 22,150.00\nLoss for the year: PAT -1,204.80\nInterest expense - 1,890.60\nTotal Assets - 31,400.00",
+    "truth": {
+      "revenue": 22150,
+      "net_profit": -1204.8,
+      "interest_expense": 1890.6,
+      "total_assets": 31400
+    }
+  },
+  {
+    "split": "dev",
+    "name": "cibil_with_npa_word",
+    "text": "Consumer Credit Information - Malabar Exports\nCIBIL score is 781\nSuit filed: No. NPA history: Nil. Account status: Standard.\nNet worth certificate attached separately.",
+    "truth": {
+      "cibil_score": 781
+    }
+  },
+  {
+    "split": "holdout",
+    "name": "pl_with_note_refs",
+    "text": "Satpura Auto Components Ltd\nSTATEMENT OF PROFIT AND LOSS (Rs. in Lakhs)\nParticulars                     Note    FY24          FY23\nRevenue from operations (net)   18(a)   9,410.65      8,902.10\nFinance costs                   22      305.40        288.15\nProfit after tax                        512.90        470.05\nEarnings per share (Rs.)                12.40         11.36",
+    "truth": {
+      "revenue": 9410.65,
+      "interest_expense": 305.4,
+      "net_profit": 512.9
+    }
+  },
+  {
+    "split": "holdout",
+    "name": "management_commentary",
+    "text": "Coromandel Seafoods Limited, Management Discussion, FY 2023-24.\nRevenue increased by 14% to Rs. 684.30 crore. Net profit margin was 6.2%.\nTotal debt stood at Rs. 142.00 crore and net worth was Rs. 310.45 crore.\nThe company added 3 new plants.",
+    "truth": {
+      "revenue": 684.3,
+      "total_debt": 142,
+      "shareholders_equity": 310.45
+    }
+  },
+  {
+    "split": "holdout",
+    "name": "balance_sheet_debt_split",
+    "text": "Thar Minerals Private Limited - Balance Sheet as at 31 March 2024 (Rs. in Lakhs)\nShareholders' funds                4,120.00\nLong-term borrowings               1,800.00\nShort-term borrowings                650.00\nTotal liabilities                  3,975.50\nTotal assets                       8,095.50",
+    "truth": {
+      "shareholders_equity": 4120,
+      "total_debt": 2450,
+      "total_liabilities": 3975.5,
+      "total_assets": 8095.5
+    }
+  },
+  {
+    "split": "holdout",
+    "name": "loss_in_words",
+    "text": "Konkan Paper Mills Limited (Rs. in Crores)\nTotal income: 212.75\nEBITDA (4.10)\nNet loss after tax: 31.90\nInterest cost: 18.25\nLenders classified the account as SMA-2 in March 2024.",
+    "truth": {
+      "revenue": 212.75,
+      "ebitda": -4.1,
+      "net_profit": -31.9,
+      "interest_expense": 18.25,
+      "npa_classification": "sma-2"
+    }
+  },
+  {
+    "split": "holdout",
+    "name": "bureau_letter",
+    "text": "Commercial bureau summary for Periyar Rubber LLP\nCIBIL Commercial Rank: 7. The account was classified as NPA in June 2022 and later settled.\nNo turnover figures are included in this report.",
+    "truth": {
+      "cibil_rank": 7,
+      "npa_classification": "npa"
+    }
+  }
+]

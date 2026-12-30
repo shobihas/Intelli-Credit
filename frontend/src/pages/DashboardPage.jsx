@@ -393,8 +393,11 @@ function AgentsTab({ agentResults, agentLogs, onRunAll, onRunSingle, loadingAll,
           agentResults.risk_summary.credit_verdict === 'approve_with_conditions' ? 'bg-warning-50 border border-warning-200' :
           'bg-danger-50 border border-danger-200'
         }`}>
-          <h4 className="font-bold text-lg mb-2">Agent Verdict: {agentResults.risk_summary.credit_verdict.replace(/_/g, ' ').toUpperCase()}</h4>
-          {agentResults.risk_summary.confidence_level != null && <p className="text-sm mb-2">Confidence: {agentResults.risk_summary.confidence_level}%</p>}
+          <h4 className="font-bold text-lg mb-2">Final Verdict: {agentResults.risk_summary.credit_verdict.replace(/_/g, ' ').toUpperCase()}</h4>
+          {agentResults.risk_summary.needs_human_review && (
+            <p className="text-sm mb-2 font-medium text-danger-800">Needs human review: {agentResults.risk_summary.review_reason}</p>
+          )}
+          {agentResults.risk_summary.confidence_level != null && <p className="text-sm mb-2">Agent confidence: {agentResults.risk_summary.confidence_level}%</p>}
           {agentResults.risk_summary.key_strengths?.length > 0 && (
             <div className="mb-2"><p className="text-sm font-medium text-success-800">Strengths:</p>
               <ul className="list-disc list-inside text-sm text-navy-700">{agentResults.risk_summary.key_strengths.map((s, i) => <li key={i}>{s}</li>)}</ul></div>
@@ -442,7 +445,7 @@ function OverviewTab({ summary, riskScore, financials, company }) {
         <QuickStat label="Documents" value={summary?.documents_count || 0} color="blue" />
         <QuickStat label="Risk Flags" value={summary?.risk_flags_count || 0} color="amber" />
         <QuickStat label="Research Items" value={summary?.research_findings_count || 0} color="purple" />
-        <QuickStat label="Default Prob." value={riskScore ? `${(riskScore.probability_of_default * 100).toFixed(1)}%` : 'N/A'} color={riskScore?.probability_of_default > 0.35 ? 'red' : 'green'} />
+        <QuickStat label="Default Prob." value={riskScore ? `${(riskScore.probability_of_default * 100).toFixed(1)}%` : 'N/A'} color={['high', 'critical'].includes(riskScore?.risk_level) ? 'red' : 'green'} />
       </div>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {fiveCsData.length > 0 && (
@@ -706,7 +709,7 @@ function ResearchTab({ research, onRun, loading }) {
         <ActionButton onClick={onRun} loading={loading} icon={Search} label="Run Research Agent" />
       </div>
       {research.length === 0 ? (
-        <EmptyState message="No research findings yet. Click 'Run Research Agent' to gather web intelligence." />
+        <EmptyState message="No data found. Click 'Run Research Agent' to search the web. If it still shows nothing, no sources were found, which is not proof of a clean record." />
       ) : (
         research.map((finding, idx) => (
           <div key={finding.id || idx} className="card p-5">
@@ -740,7 +743,7 @@ function PromoterTab({ promoters, onRun, loading }) {
         <ActionButton onClick={onRun} loading={loading} icon={Users} label="Analyze Promoters" />
       </div>
       {promoters.length === 0 ? (
-        <EmptyState message="No promoter analysis yet. Extract financials first, then click 'Analyze Promoters'." />
+        <EmptyState message="No data found. Promoter names come from the uploaded documents, so extract financials first, then click 'Analyze Promoters'." />
       ) : (
         promoters.map((p, idx) => (
           <div key={p.id || idx} className="card p-6">
@@ -748,8 +751,8 @@ function PromoterTab({ promoters, onRun, loading }) {
               <h4 className="text-lg font-semibold text-navy-900">{p.promoter_name}</h4>
               <span className={`badge !text-sm !py-1.5 !px-3 ${
                 p.risk_level === 'low' ? 'badge-success' :
-                p.risk_level === 'medium' ? 'badge-warning' : 'badge-danger'
-              }`}>{p.risk_level?.toUpperCase()} RISK</span>
+                !p.risk_level || p.risk_level === 'medium' ? 'badge-warning' : 'badge-danger'
+              }`}>{p.risk_level ? `${p.risk_level.toUpperCase()} RISK` : 'NO DATA FOUND'}</span>
             </div>
             <p className="text-sm text-navy-500 mb-3">{p.designation || 'Role unknown'}</p>
             <div className="flex space-x-4 mb-3">
@@ -897,8 +900,8 @@ function RiskTab({ riskScore, onCalculate, loading, dueDiligenceNotes, onSaveNot
             <div className="card p-6 text-center">
               <p className="text-[11px] font-bold text-navy-400 uppercase tracking-wider mb-2">Probability of Default</p>
               <p className={`text-4xl font-bold tabular-nums ${
-                riskScore.probability_of_default < 0.15 ? 'text-success-600' :
-                riskScore.probability_of_default < 0.35 ? 'text-warning-600' : 'text-danger-600'
+                riskScore.risk_level === 'low' ? 'text-success-600' :
+                riskScore.risk_level === 'medium' ? 'text-warning-600' : 'text-danger-600'
               }`}>{(riskScore.probability_of_default * 100).toFixed(1)}%</p>
               <span className={`badge mt-2.5 ${
                 riskScore.risk_level === 'low' ? 'badge-success' : riskScore.risk_level === 'medium' ? 'badge-warning' : 'badge-danger'

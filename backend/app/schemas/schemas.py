@@ -165,7 +165,7 @@ class PromoterAnalysisResponse(BaseModel):
     regulatory_violation_flag: bool
     associated_companies: Optional[List[str]]
     risk_summary: Optional[str]
-    risk_level: str
+    risk_level: Optional[str]
     created_at: datetime
 
     class Config:

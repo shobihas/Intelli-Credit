@@ -48,10 +48,8 @@ class PromoterRiskService:
         if not promoter_names:
             promoter_names = self._get_promoter_names_from_db(company_id, db)
 
-        if not promoter_names:
-            # Use GPT to identify key promoters/directors
-            promoter_names = self._identify_promoters_via_gpt(company_name)
-
+        # Names come only from the user or the uploaded documents. The LLM is never
+        # asked to guess them: a wrong name would run checks on an unrelated person.
         if not promoter_names:
             logger.warning(f"No promoter names found for company {company_id}")
             return []
@@ -70,7 +68,7 @@ class PromoterRiskService:
                     regulatory_violation_flag=analysis.get("regulatory_violation_flag", False),
                     associated_companies=analysis.get("associated_companies"),
                     risk_summary=analysis.get("risk_summary"),
-                    risk_level=analysis.get("risk_level", RiskLevel.LOW),
+                    risk_level=analysis.get("risk_level"),
                     sources=analysis.get("sources"),
                 )
                 db.add(promoter_record)
@@ -95,43 +93,6 @@ class PromoterRiskService:
                     names.add(name)
         return list(names)
 
-    def _identify_promoters_via_gpt(self, company_name: str) -> List[str]:
-        """Use GPT to identify key promoters/directors of a company."""
-        prompt = ChatPromptTemplate.from_messages([
-            ("system", """You are a corporate research analyst specializing in Indian companies.
-Given a company name, return the names of 2-4 key promoters, directors, or senior management personnel.
-Return ONLY a valid JSON array of full names. Example: ["John Doe", "Jane Smith"]
-If you are not sure about specific names, provide the most likely senior leadership based on your knowledge.
-Do not include markdown fencing or any other text outside the JSON array."""),
-            ("human", "Company: {company_name}\nReturn the key promoters/directors as a JSON array."),
-        ])
-        try:
-            formatted = prompt.format_messages(company_name=company_name)
-            response = self.llm.invoke(formatted)
-            raw = response.content.strip()
-            # Strip markdown fences if present
-            json_match = re.search(r'```(?:json)?\s*([\s\S]*?)```', raw)
-            if json_match:
-                raw = json_match.group(1).strip()
-            # Extract just the JSON array portion
-            array_match = re.search(r'\[[\s\S]*\]', raw)
-            if array_match:
-                raw = array_match.group(0)
-            names = json.loads(raw)
-            if isinstance(names, list) and all(isinstance(n, str) for n in names):
-                logger.info(f"GPT identified {len(names)} promoters for {company_name}: {names}")
-                return names[:4]
-        except json.JSONDecodeError:
-            # Fallback: try to extract quoted names from the raw response
-            fallback_names = re.findall(r'"([A-Z][a-zA-Z\s.]+?)"', raw if 'raw' in dir() else response.content)
-            if fallback_names:
-                logger.info(f"GPT promoter ID fallback extracted: {fallback_names}")
-                return fallback_names[:4]
-            logger.error(f"GPT promoter identification failed: could not parse JSON from response")
-        except Exception as e:
-            logger.error(f"GPT promoter identification failed: {e}")
-        return []
-
     def _analyze_single_promoter(
         self, promoter_name: str, company_name: str
     ) -> Dict[str, Any]:
@@ -154,6 +115,11 @@ Do not include markdown fencing or any other text outside the JSON array."""),
             if content:
                 web_context += f"Content: {content[:2000]}\n"
 
+        if not web_context.strip():
+            return self._no_data_result(
+                "No data found: web search returned nothing for this person.", sources
+            )
+
         # Use GPT to analyze
         prompt = ChatPromptTemplate.from_messages([
             ("system", """You are a corporate due diligence analyst. Analyze the background of a company promoter/director
@@ -168,10 +134,13 @@ Respond in JSON format:
     "regulatory_violation_flag": true/false,
     "associated_companies": ["list of associated companies"],
     "risk_summary": "1-2 sentence risk summary",
-    "risk_level": "low" or "medium" or "high" or "critical"
+    "risk_level": "low" or "medium" or "high" or "critical" or "unknown"
 }}
 
-Be factual. Only flag risks that are supported by the evidence. If no negative information is found, indicate low risk."""),
+Use only the web research provided, never your own knowledge. Only flag risks that are supported
+by that evidence and clearly refer to this person. Use null for anything the evidence does not state.
+If the evidence is about this person and contains nothing negative, indicate low risk.
+If none of the evidence is about this person, set "risk_level" to "unknown"."""),
             ("human", """Promoter Name: {promoter_name}
 Company: {company_name}
 
@@ -201,23 +170,35 @@ Web Research Results:
                 "high": RiskLevel.HIGH,
                 "critical": RiskLevel.CRITICAL,
             }
+            # None means "not assessed". It must not be read as low risk.
             analysis["risk_level"] = risk_map.get(
-                analysis.get("risk_level", "low"), RiskLevel.LOW
+                str(analysis.get("risk_level") or "").lower()
             )
+            for flag in ("bankruptcy_flag", "fraud_flag", "regulatory_violation_flag"):
+                analysis[flag] = analysis.get(flag) is True
+            if analysis["risk_level"] is None:
+                return self._no_data_result(
+                    "No data found: search results were not about this person.", sources
+                )
             return analysis
         except Exception as e:
             logger.error(f"GPT analysis failed for promoter {promoter_name}: {e}")
-            return {
-                "designation": None,
-                "background_summary": "Analysis could not be completed.",
-                "bankruptcy_flag": False,
-                "fraud_flag": False,
-                "regulatory_violation_flag": False,
-                "associated_companies": [],
-                "risk_summary": "Insufficient data for risk assessment.",
-                "risk_level": RiskLevel.MEDIUM,
-                "sources": sources,
-            }
+            return self._no_data_result("Analysis could not be completed.", sources)
+
+    @staticmethod
+    def _no_data_result(reason: str, sources: List[str]) -> Dict[str, Any]:
+        """Result for a promoter who could not be assessed. No risk level is assigned."""
+        return {
+            "designation": None,
+            "background_summary": reason,
+            "bankruptcy_flag": False,
+            "fraud_flag": False,
+            "regulatory_violation_flag": False,
+            "associated_companies": [],
+            "risk_summary": "Not assessed: insufficient data. This is not a clean record.",
+            "risk_level": None,
+            "sources": sources,
+        }
 
 
 promoter_risk_service = PromoterRiskService()
