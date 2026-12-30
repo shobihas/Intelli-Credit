@@ -3,8 +3,7 @@ import { Code, Brain, Database, Globe } from 'lucide-react';
 
 const TEAM_MEMBERS = [
   {
-    name: 'CrewX',
-    role: 'Full Stack Developer, Ai Architect Ai Engineer AI Security Engineer',
+    name: 'Yaswanth B | Shobiha S | Chandru D',
     category: 'developer',
     desc: 'Built the platform: FastAPI backend, React frontend, and Docker setup.',
     skills: ['FastAPI', 'React', 'PostgreSQL', 'Docker'],
@@ -132,7 +131,7 @@ function TeamCard({ member, isAI = false }) {
               </span>
             )}
           </div>
-          <p className="text-sm font-medium text-navy-500">{member.role}</p>
+          {member.role && <p className="text-sm font-medium text-navy-500">{member.role}</p>}
         </div>
       </div>
       <p className="text-sm text-navy-600 mt-4 leading-relaxed">{member.desc}</p>
